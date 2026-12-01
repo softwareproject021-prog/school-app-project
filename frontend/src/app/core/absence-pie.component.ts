@@ -26,16 +26,16 @@ export interface PieSlice { key: string; label: string; value: number; color: st
       @if (legend()) { <span class="lg">@for (s of slices(); track s.key) { <button type="button" (click)="pick.emit(s.key)" [style.--c]="s.color"><i></i>{{ s.label }} <span class="n">{{ s.value }}</span></button> }</span> }
     </figcaption>
   </figure>`,
-  styles: [`.pie{margin:0;display:flex;flex-direction:column;align-items:center;gap:12px}
-    svg{width:min(100%,300px);height:auto;overflow:visible;filter:drop-shadow(0 8px 14px rgb(20 40 90/.12))}
+  styles: [`.pie{margin:0;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 22px}
+    svg{flex:0 0 auto;width:min(100%,190px);height:auto;overflow:visible;filter:drop-shadow(0 8px 14px rgb(20 40 90/.12))}
     .seg{cursor:pointer;transition:stroke-width .15s,opacity .15s}.seg:hover,.seg:focus-visible{stroke-width:42;outline:none}
     .big{font:700 40px var(--mono,monospace);fill:var(--ink)}.sm{font:600 9.5px var(--body,sans-serif);fill:var(--muted);text-transform:uppercase;letter-spacing:.05em}
-    figcaption{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
-    .lg{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
-    .lg button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:4px 11px;border-radius:99px;cursor:pointer;font-size:13px}
+    figcaption{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;flex:1 1 150px;min-width:0}
+    .lg{display:flex;flex-direction:column;gap:6px;width:100%;max-height:176px;overflow:auto}
+    .lg button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:4px 11px;border-radius:99px;cursor:pointer;font-size:13px}
     .lg button:hover{border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,var(--surface))}
     .sl{pointer-events:none;fill:#fff;paint-order:stroke;stroke:rgb(0 0 0/.35);stroke-width:2.2px;stroke-linejoin:round}.sc{font:500 10px var(--body,sans-serif)}.sn{font:500 14px var(--mono,monospace)}
-    .lg i{width:10px;height:10px;border-radius:99px;background:var(--c)}.lg .n{font-family:var(--mono,monospace);font-weight:700}`],
+    .lg i{width:10px;height:10px;border-radius:99px;background:var(--c)}.lg .n{font-family:var(--mono,monospace);font-weight:700;margin-left:auto}`],
 })
 export class AbsencePieComponent {
   slices = input.required<PieSlice[]>(); title = input(''); centerText = input(''); sub = input(''); emptyText = input('All present'); legend = input(true);

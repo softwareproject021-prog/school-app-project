@@ -146,9 +146,9 @@ pre.prompt{white-space:pre-wrap;word-break:break-word;font:13px/1.6 var(--mono);
 /* colour layer */
 .shell.out{grid-template-columns:minmax(0,1fr)}
 body::before{background:#1d3160}
-.top{background:var(--grad);border-bottom:0;color:#fff;box-shadow:0 4px 18px rgb(29 49 96/.25)}
+.top{background:#0b2a7a;border-bottom:0;color:#fff;box-shadow:0 4px 18px rgb(29 49 96/.25)}
 .top .logo{color:#fff}.top .logo i{background:#fff;color:#1d3160}
-.top .who{color:#fff}.top .who .muted{color:rgb(255 255 255/.75)}
+.top .who{color:#fff;flex:1 1 auto}.top .who .muted{color:rgb(255 255 255/.75)}
 .top .who .badge{background:#ffd88a;color:#5a3800}
 .top .btn{background:rgb(255 255 255/.14);border-color:rgb(255 255 255/.35);color:#fff}
 .top .btn:hover{background:rgb(255 255 255/.24);border-color:#fff}
@@ -238,13 +238,14 @@ body::before{display:none}
 a,button{touch-action:manipulation}
 
 /* top app bar */
-.appbar{position:sticky;top:0;z-index:20;background:var(--grad);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;
+.appbar{position:sticky;top:0;z-index:20;background:#0b2a7a;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;
   padding:calc(var(--sat) + 10px) calc(var(--sar) + 16px) 12px calc(var(--sal) + 16px);box-shadow:0 4px 16px rgb(29 49 96/.28)}
 .appbar .ttl{min-width:0}
 .appbar h1{color:#fff;font:700 21px/1.15 var(--display);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .appbar .ttl span{display:block;font-size:12.5px;color:rgb(255 255 255/.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
 .avatar-btn{flex:none;width:40px;height:40px;border-radius:50%;border:2px solid rgb(255 255 255/.55);background:rgb(255 255 255/.18);color:#fff;font:700 15px var(--display);cursor:pointer}
 .avatar-btn:active{background:rgb(255 255 255/.3)}
+.bell-btn{flex:none;position:relative;font-size:19px;line-height:1;text-decoration:none;padding:6px 8px;margin-left:auto}.bell-btn .bct{position:absolute;top:-2px;right:-2px;background:#e11d48;color:#fff;border-radius:99px;font:700 10px var(--mono);min-width:16px;height:16px;display:grid;place-items:center;padding:0 4px}.appbar .ttl{flex:0 1 auto}
 .viewing{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--accent-soft);color:#5a3800;font-size:13px;font-weight:600;padding:8px calc(var(--sar) + 16px) 8px calc(var(--sal) + 16px)}
 .viewing button{border:1px solid #5a380055;background:#fff8;border-radius:99px;padding:5px 12px;font-weight:600;color:#5a3800}
 .offline{background:var(--bad);color:#fff;font-size:13px;text-align:center;padding:6px 12px}

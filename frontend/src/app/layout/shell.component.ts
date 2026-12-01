@@ -5,6 +5,7 @@ import { filter, map } from 'rxjs';
 import { Auth } from '../core/auth.service';
 import { Toast } from '../core/toast.service';
 import { CardifyDirective } from '../core/cardify.directive';
+import { Alerts } from '../core/alerts';
 import { ICONS } from './icons';
 
 interface Item { path: string; label: string; icon: string; tab?: string; group: string; }
@@ -33,6 +34,7 @@ const PARENT: Item[] = [
   template: `
   <header class="appbar">
     <div class="ttl"><h1>{{ title() }}</h1><span>{{ subtitle() }}</span></div>
+    @if (alerts.count() !== null) { <a class="bell-btn" routerLink="/leave" [attr.aria-label]="alerts.count() + ' items need attention'">🔔@if (alerts.count()) { <span class="bct">{{ alerts.count() }}</span> }</a> }
     <button class="avatar-btn" (click)="sheet.set('me')" aria-label="Account">{{ initials() }}</button>
   </header>
   @if (offline()) { <div class="offline" role="status">You are offline. Showing what is already loaded.</div> }
@@ -67,6 +69,8 @@ const PARENT: Item[] = [
 })
 export class ShellComponent {
   auth = inject(Auth);
+  alerts = inject(Alerts);
+  ngOnDestroy() { this.alerts.count.set(null); }
   toast = inject(Toast);
   private router = inject(Router);
   sheet = signal<'more' | 'me' | null>(null);
@@ -93,5 +97,5 @@ export class ShellComponent {
   moreActive = computed(() => !!this.path() && !this.tabs().some(t => this.active(t.path)));
   current = computed(() => this.items().find(i => this.active(i.path)));
   title = computed(() => this.current()?.label ?? 'Campus1Cloud');
-  subtitle = computed(() => this.auth.viewing()?.name ?? this.auth.user()?.schoolName ?? this.roleLabel());
+  subtitle = computed(() => this.auth.viewing()?.name ?? (this.auth.role() === 'ORG_ADMIN' && this.auth.user()?.schoolName ? 'School: ' + this.auth.user()?.schoolName + ' · Principal: ' + this.auth.user()?.name : this.auth.user()?.schoolName) ?? this.roleLabel());
 }

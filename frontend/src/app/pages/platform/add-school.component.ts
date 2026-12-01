@@ -17,6 +17,7 @@ import { copyText } from '../../core/clipboard';
       <label>State<select name="state" [(ngModel)]="f.state"><option>Telangana</option><option>Andhra Pradesh</option><option>Karnataka</option><option>Tamil Nadu</option><option>Maharashtra</option></select></label>
       <label>Plan<select name="plan" [(ngModel)]="f.plan"><option>Basic</option><option>Standard</option><option>Premium</option></select></label>
       <label>Principal name<input type="text" name="adminName" [(ngModel)]="f.adminName" required></label>
+      <label>Principal phone number<input type="tel" name="adminPhone" [(ngModel)]="f.adminPhone" inputmode="tel" maxlength="16" placeholder="98xxxxxx10"></label>
       <label>Principal email (their login)<input type="email" name="adminLogin" [(ngModel)]="f.adminLogin" required placeholder="principal@school.in"></label>
       <label>Start as<select name="status" [(ngModel)]="f.status"><option value="TRIAL">Trial</option><option value="ACTIVE">Active</option></select></label>
       @if (f.status === 'TRIAL') { <label>Trial length (days)<input name="trialDays" type="number" min="1" max="365" [(ngModel)]="f.trialDays"></label> }
@@ -35,7 +36,7 @@ import { copyText } from '../../core/clipboard';
 export class AddSchoolComponent {
   private api = inject(Api); auth = inject(Auth); private toast = inject(Toast);
   copy(t: string) { copyText(t).then(ok => this.toast.show(ok ? 'Link copied' : 'Select the link and copy it')); }
-  f: any = { name: '', city: '', state: 'Telangana', plan: 'Standard', adminName: '', adminLogin: '', status: 'TRIAL', sampleData: true, trialDays: 30 };
+  f: any = { name: '', city: '', state: 'Telangana', plan: 'Standard', adminName: '', adminPhone: '', adminLogin: '', status: 'TRIAL', sampleData: true, trialDays: 30 };
   busy = signal(false); error = signal(''); result = signal<any>(null);
   save() {
     this.busy.set(true); this.error.set(''); this.result.set(null);
