@@ -1,15 +1,45 @@
-import { Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { forkJoin, of } from 'rxjs';
+import { Alerts } from '../../core/alerts';
+import { catchError } from 'rxjs/operators';
 import { Api, errText } from '../../core/api.service';
 import { Auth } from '../../core/auth.service';
 import { InrPipe, ClassPipe } from '../../core/format';
-import { longToday } from '../../core/dates';
+import { longToday, isoToday } from '../../core/dates';
 import { AbsencePieComponent, PieSlice } from '../../core/absence-pie.component';
 
-/** The principal's home: a greeting, quick actions, today's attendance, fee collection, and what needs attention. */
+/** The principal's home: a greeting, quick actions, today's attendance, fee collection, the week's attendance trend, and what needs attention. */
 @Component({
   selector: 'app-dashboard', standalone: true, imports: [RouterLink, InrPipe, ClassPipe, AbsencePieComponent],
   styles: [`
+    .band{border-radius:12px;background:#0b2a7a;color:#fff;padding:9px 16px;font-size:13px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+    .band .sep{width:1px;height:26px;background:rgba(255,255,255,.35)}.band b{font-weight:800}.band .yl{color:#ffd23f;font-weight:800;margin-left:4px}
+    .band .sp{flex:1}.band a.bell{position:relative;color:#fff;text-decoration:none;font-size:18px;line-height:1}.band .bc{position:absolute;top:-7px;right:-9px;background:#e11d48;color:#fff;border-radius:99px;font:700 10px var(--mono);min-width:16px;height:16px;display:grid;place-items:center;padding:0 4px}
+    .band .today{opacity:.85;font-size:13px;font-weight:600}
+    .grid2.cols{align-items:start}
+    .cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px}
+    .cc{position:relative;display:grid;justify-items:center;gap:1px;padding:10px 6px 8px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+    .cc svg{width:68px;height:68px}.cc .bg{fill:none;stroke:var(--sunk);stroke-width:3.6}.cc .fg{fill:none;stroke:#94a3b8;stroke-width:3.6;stroke-linecap:round}
+    .cc .fg.good{stroke:#16a34a}.cc .fg.mid{stroke:#f59e0b}.cc .fg.low{stroke:#e11d48}
+    .cc .pc{position:absolute;top:30px;font:800 13px var(--mono);color:var(--ink)}.cc .nm{font-weight:800;font-size:13px;color:#0b2a7a;margin-top:2px}.cc .ct{font-size:11px;color:var(--muted);font-weight:600}.cc.none{opacity:.75}
+    .tg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}@media (max-width:1100px){.tg{grid-template-columns:repeat(3,minmax(0,1fr))}}@media (max-width:640px){.tg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+      .tb{font:inherit;text-align:left;cursor:pointer;color:inherit;text-decoration:none;background:var(--surface);border:1px solid var(--line);border-top:3px solid #0b2a7a;border-radius:10px;padding:8px 12px;box-shadow:0 2px 6px rgb(10 20 45/.06);display:flex;flex-direction:column;justify-content:center;gap:3px;height:64px;box-sizing:border-box;min-width:0}
+    .tb:hover{border-color:#0b2a7a}.tb .t{font-size:12px;font-weight:700;color:#0b2a7a;letter-spacing:.01em}.tb .v{font:800 14px/1.2 var(--body);color:#0b2a7a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .tb .s{display:flex;justify-content:space-between;gap:6px;font-size:11px;font-weight:600;color:var(--muted)}.tb .s i{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tb .s .pr{color:#15803d}.tb .s .ab{color:#b91c1c}.tb .s .lk{color:#0b2a7a;font-weight:800}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}@media (max-width:980px){.stats{grid-template-columns:1fr 1fr}}@media (max-width:520px){.stats{grid-template-columns:1fr}}
+    .sc{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 2px 8px rgb(10 20 45/.06);text-decoration:none;color:inherit;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:6px;min-width:0;min-height:104px;box-sizing:border-box}
+    .sc h2{margin:0;font-size:14px;line-height:1.25;font-weight:800;color:#0b2a7a}.sc .row2{display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:12.5px}
+    .sc .pr{color:#15803d}.sc .ab{color:#b91c1c}.sc .sub{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:600;min-height:20px}
+    .sc .pb2{height:8px;border-radius:99px;background:var(--sunk);overflow:hidden}.sc .pb2 i{display:block;height:100%;background:#0b2a7a;border-radius:99px}
+    .sc .tag{background:#0b2a7a;color:#fff;border-radius:6px;font-size:10.5px;font-weight:700;padding:2px 7px;white-space:nowrap}.sc .big2{font:800 19px/1.2 var(--mono)}.sc .nm2{font-size:12px;font-weight:600;color:var(--muted)}
+    .stats{align-items:stretch}.stats > *{height:100%}
+    .scb{font:inherit;text-align:left;cursor:pointer;width:100%}.scb:hover{border-color:#0b2a7a}.lk{color:#0b2a7a;font-weight:800}
+    .qa a.exam{display:flex;flex-direction:column;gap:1px;line-height:1.2}.qa a.exam small{font-size:10px;font-weight:700;opacity:.8;text-transform:uppercase;letter-spacing:.04em}
+    .qa a.bell{flex:0 0 46px;background:rgba(255,255,255,.14);position:relative;font-size:17px;line-height:1.1;padding:7px 0}.qa .bc{position:absolute;top:-6px;right:-4px;background:#e11d48;color:#fff;border-radius:99px;font:700 10px var(--mono);min-width:16px;height:16px;display:grid;place-items:center;padding:0 4px}
+    .qa{border-radius:14px;background:#0b2a7a;padding:10px;display:flex;flex-wrap:wrap;gap:10px}.qa a{flex:1 1 140px}
+    .qa a{display:block;text-align:center;border-radius:10px;padding:8px 10px;font-size:13px;font-weight:800;text-decoration:none;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.28)}
+    .qa a.first{background:#fff;color:#0b2a7a}
     .hero{border-radius:16px;background:var(--grad);color:#fff;padding:16px 20px 14px;display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end}
     .hero h1{margin:0;font-size:21px;line-height:1.2;color:#fff;font-weight:800}.hero p{margin:3px 0 0;opacity:.9;font-size:13px;font-weight:700}
     .hero .acts{display:flex;flex-wrap:wrap;gap:8px}
@@ -22,9 +52,9 @@ import { AbsencePieComponent, PieSlice } from '../../core/absence-pie.component'
     .tile .l{font-size:10.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .tile .v{font:800 19px/1.15 var(--mono);font-variant-numeric:tabular-nums}
     .tile.good .ic{background:var(--good-soft)}.tile.bad .ic{background:var(--bad-soft)}.tile.warn .ic{background:var(--warn-soft)}
-    .ring{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-    .ring svg{width:112px;height:112px;flex:none}
-    .ring .big{font:800 24px var(--mono)}
+    .ring{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+    .ring svg{width:92px;height:92px;flex:none}
+    .ring .big{font:800 20px var(--mono)}
     .legend{display:grid;gap:4px;font-size:13px;font-weight:700}.legend > div{white-space:nowrap}.legend b{font-family:var(--mono);font-weight:800}
     .dotk{display:inline-block;width:10px;height:10px;border-radius:99px;margin-right:6px}
     .rings{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{background:var(--sunk);border:1px solid var(--line);padding:4px 12px;border-radius:99px;font-size:14px}
@@ -48,21 +78,34 @@ import { AbsencePieComponent, PieSlice } from '../../core/absence-pie.component'
   template: `
   <div class="stack">
     @if (error()) { <div class="err" role="alert">{{ error() }}</div> }
-    <section class="hero">
-      <div><p>{{ greeting() }}</p><h1>{{ school() }}</h1><p>{{ today }}</p></div>
-      <nav class="acts" aria-label="Quick actions"><a routerLink="/attendance">Mark attendance</a><a routerLink="/admission">New admission</a><a routerLink="/fees">Receive fee</a><a routerLink="/timetable">Timetable</a><a routerLink="/transport">Buses</a></nav>
-    </section>
     @if (d(); as d) {
-    <div class="tiles">
-      <a class="tile" routerLink="/students"><span class="ic" aria-hidden="true">🎓</span><div><div class="l">Students</div><div class="v">{{ d.students }}</div></div></a>
-      <a class="tile" routerLink="/teachers"><span class="ic" aria-hidden="true">👩‍🏫</span><div><div class="l">Teachers</div><div class="v">{{ d.teachers }}</div></div></a>
-      <a class="tile good" routerLink="/attendance"><span class="ic" aria-hidden="true">✅</span><div><div class="l">Present today</div><div class="v">{{ d.present }}</div></div></a>
-      <a class="tile bad" routerLink="/attendance"><span class="ic" aria-hidden="true">🚫</span><div><div class="l">Absent today</div><div class="v">{{ d.absent }}</div></div></a>
-      <a class="tile" routerLink="/transport"><span class="ic" aria-hidden="true">🚌</span><div><div class="l">Buses</div><div class="v">{{ d.buses }}</div></div></a>
-      <a class="tile" routerLink="/admission"><span class="ic" aria-hidden="true">📝</span><div><div class="l">New admissions</div><div class="v">{{ d.admissionsThisMonth }}</div></div></a>
+    <div class="tg">
+      <a class="tb" routerLink="/students"><span class="v">Total Students: {{ d.students }}</span><span class="s"><i class="pr">Present {{ d.present }}</i><i class="ab">Absent {{ d.absent }}</i></span></a>
+      <a class="tb" routerLink="/teachers"><span class="v">Total Teachers: {{ d.teachers }}</span><span class="s"><i class="pr">Present {{ d.teachers - d.teachersOnLeave }}</i><i class="ab">Absent {{ d.teachersOnLeave }}</i></span></a>
+      <button class="tb" type="button" (click)="sylOpen.set(true)" aria-haspopup="dialog">
+        @if (sylAll(); as y) { <span class="v">Syllabus: {{ y.pct }}%</span><span class="s"><i class="lk">Class-wise →</i></span> }
+        @else { <span class="v">Syllabus: –</span><span class="s"><i>{{ sylLoaded() ? 'Not added yet' : 'Loading…' }}</i></span> }</button>
+      <a class="tb" routerLink="/fees"><span class="v">Pending: {{ hideFees() ? MASK : (d.feesOutstanding | inr) }}</span><span class="s"><i>of {{ hideFees() ? MASK : (d.feesBilled | inr) }} billed</i></span></a>
+      <a class="tb" routerLink="/attendance"><span class="v">Mark attendance</span><span class="s"><i>{{ d.classesNotSubmitted }} not submitted</i><i class="lk">Open →</i></span></a>
+      <a class="tb" routerLink="/leave"><span class="v">Substitution: {{ d.teachersOnLeave }}</span><span class="s"><i>teachers on leave</i><i class="lk">Open →</i></span></a>
+      <a class="tb" routerLink="/timetable"><span class="v">Time table</span><span class="s"><i>Classes and periods</i><i class="lk">Open →</i></span></a>
+      <a class="tb" routerLink="/examinations"><span class="v">{{ todayExam() }}</span><span class="s"><i>Today</i><i class="lk">Open →</i></span></a>
+      <a class="tb" routerLink="/holidays"><span class="v">Holidays</span><span class="s"><i>School calendar</i><i class="lk">Open →</i></span></a>
+      <a class="tb" routerLink="/transport"><span class="v">Transport</span><span class="s"><i>Buses and routes</i><i class="lk">Open →</i></span></a>
     </div>
-
+    @if (st(); as s) {
     <div class="grid2">
+      <section class="panel"><div class="ph"><h2>Students absent today</h2><span class="muted" style="font-size:13px">{{ s.attendance.today.absent }} of {{ s.attendance.today.students }} · tap a colour for names</span></div>
+        <app-absence-pie title="Absent, class by class" [slices]="studentSlices()" [centerText]="s.attendance.today.absent + ''" sub="absent today" emptyText="Nobody absent" (pick)="openClass($event)"/>
+      </section>
+      @if (s.teachers) {
+      <section class="panel"><div class="ph"><h2>Teachers absent today</h2><span class="muted" style="font-size:13px">{{ s.teachers.onLeaveToday }} of {{ s.teachers.total }} · tap a colour for details</span></div>
+        <app-absence-pie title="On leave today" [slices]="teacherSlices()" [centerText]="s.teachers.onLeaveToday + ''" sub="on leave today" emptyText="All teachers present" (pick)="openTeacher($event)"/>
+      </section> }
+    </div>
+    }
+    <div class="grid2 cols">
+      <div class="stack">
       <section class="panel"><div class="ph"><h2>Today's attendance</h2><a class="btn sm" routerLink="/attendance">Open</a></div>
         <div class="ring">
           <svg viewBox="0 0 42 42" role="img" [attr.aria-label]="'Attendance ' + d.attendancePct + ' percent'">
@@ -74,7 +117,17 @@ import { AbsencePieComponent, PieSlice } from '../../core/absence-pie.component'
             <span><i class="dotk" style="background:var(--line)"></i>Not submitted <b>{{ d.classesNotSubmitted }}</b> {{ d.classesNotSubmitted === 1 ? 'class' : 'classes' }}</span></div></div>
         </div>
       </section>
-
+      <section class="panel"><div class="ph"><h2>Needs your attention</h2></div>
+        <div class="todo">
+          @if (d.classesNotSubmitted) { <a class="warn" routerLink="/attendance"><span>{{ d.classesNotSubmitted }} class(es) have not submitted attendance</span><b>Open →</b></a> }
+          @if (d.pendingLeaves) { <a class="warn" routerLink="/leave"><span>{{ d.pendingLeaves }} leave request(s) waiting for you</span><b>Review →</b></a> }
+          @if (d.teachersOnLeave) { <a class="bad" routerLink="/leave"><span>{{ d.teachersOnLeave }} teacher(s) on leave · {{ d.substitutionsAssigned }} period(s) covered</span><b>Substitutes →</b></a> }
+          @if (d.feesOutstanding) { <a routerLink="/fees"><span>Fees outstanding</span><b>{{ d.feesOutstanding | inr }}</b></a> }
+          @if (d.lowStockItems) { <a routerLink="/store"><span>Low-stock store items</span><b>{{ d.lowStockItems }}</b></a> }
+          @if (!d.classesNotSubmitted && !d.pendingLeaves && !d.teachersOnLeave && !d.lowStockItems) { <div class="row ok"><span>Everything is on track today.</span><b>✓</b></div> }
+        </div></section>
+      </div>
+      <div class="stack">
       <section class="panel"><div class="ph"><h2>Fee collection</h2><span class="bar" style="margin:0"><button class="btn sm" type="button" (click)="toggleFees()" [attr.aria-pressed]="hideFees()">{{ hideFees() ? 'Show fees' : 'Hide fees' }}</button><a class="btn sm" routerLink="/fees">Fee register</a></span></div>
         <div class="ring">
           <svg viewBox="0 0 42 42" role="img" [attr.aria-label]="'Collected ' + collectedPct() + ' percent of fees'">
@@ -87,47 +140,31 @@ import { AbsencePieComponent, PieSlice } from '../../core/absence-pie.component'
             <span class="muted">Total billed <b>{{ hideFees() ? MASK : (d.feesBilled | inr) }}</b></span></div></div>
         </div>
         <h3 style="margin:16px 0 6px;font-size:14px">Latest receipts</h3>
-        @if (d.recentReceipts.length) { <div class="feed">@for (r of d.recentReceipts; track r.receiptNo) {
+        @if (d.recentReceipts.length) { <div class="feed">@for (r of d.recentReceipts.slice(0, 2); track r.receiptNo) {
           <div class="it"><span>{{ r.student }} <span class="muted">· {{ r.classCode | cls }} · {{ r.receiptNo }}{{ r.office ? ' · office' : '' }}</span></span><b class="mono">{{ hideFees() ? MASK : (r.amount | inr) }}</b></div> }</div> }
         @else { <div class="muted">No payments yet.</div> }
       </section>
-    </div>
-
-    @if (st(); as s) {
-    <div class="grid2">
-      <section class="panel"><div class="ph"><h2>Students absent today</h2><span class="muted" style="font-size:13px">{{ s.attendance.today.absent }} of {{ s.attendance.today.students }} · tap a colour for names</span></div>
-        <app-absence-pie title="Absent, class by class" [legend]="false" [slices]="studentSlices()" [centerText]="s.attendance.today.absent + ''" sub="absent today" emptyText="Nobody absent" (pick)="openClass($event)"/>
-      </section>
-      @if (s.teachers) {
-      <section class="panel"><div class="ph"><h2>Teachers absent today</h2><span class="muted" style="font-size:13px">{{ s.teachers.onLeaveToday }} of {{ s.teachers.total }} · tap a colour for details</span></div>
-        <app-absence-pie title="On leave today" [slices]="teacherSlices()" [centerText]="s.teachers.onLeaveToday + ''" sub="on leave today" emptyText="All teachers present" (pick)="openTeacher($event)"/>
-      </section> }
-    </div>
-    }
-
-    <div class="grid2">
-      <section class="panel"><div class="ph"><h2>Needs your attention</h2></div>
-        <div class="todo">
-          @if (d.classesNotSubmitted) { <a class="warn" routerLink="/attendance"><span>{{ d.classesNotSubmitted }} class(es) have not submitted attendance</span><b>Open →</b></a> }
-          @if (d.pendingLeaves) { <a class="warn" routerLink="/leave"><span>{{ d.pendingLeaves }} leave request(s) waiting for you</span><b>Review →</b></a> }
-          @if (d.teachersOnLeave) { <a class="bad" routerLink="/leave"><span>{{ d.teachersOnLeave }} teacher(s) on leave · {{ d.substitutionsAssigned }} period(s) covered</span><b>Substitutes →</b></a> }
-          @if (d.feesOutstanding) { <a routerLink="/fees"><span>Fees outstanding</span><b>{{ d.feesOutstanding | inr }}</b></a> }
-          @if (d.lowStockItems) { <a routerLink="/store"><span>Low-stock store items</span><b>{{ d.lowStockItems }}</b></a> }
-          @if (!d.classesNotSubmitted && !d.pendingLeaves && !d.teachersOnLeave && !d.lowStockItems) { <div class="row ok"><span>Everything is on track today.</span><b>✓</b></div> }
-        </div></section>
       <section class="panel"><div class="ph"><h2>Coming up</h2><a class="btn sm" routerLink="/events">Events</a></div>
         @if (d.upcomingEvents.length) { <div class="feed">@for (e of d.upcomingEvents; track e.title) { <div class="it"><span>{{ e.title }}</span><span class="mono muted">{{ e.date }}</span></div> }</div> }
         @else { <div class="muted">No events coming up.</div> }</section>
+      </div>
     </div>
 
     <section class="panel"><div class="ph"><h2>Class-wise attendance</h2><span class="muted" style="font-size:13px">present / strength</span></div>
-      <div class="cbars">@for (c of d.classes; track c.code) {
-        <div class="cbar"><b>{{ c.code | cls }}</b>
-          @if (c.submitted) { <div class="track"><div class="fill" [style.width.%]="c.strength ? c.present / c.strength * 100 : 0"></div></div><span class="ns">{{ c.present }}/{{ c.strength }}</span> }
-          @else { <div><span class="pill">Not submitted</span></div><span class="ns">–/{{ c.strength }}</span> }
+      <div class="cg">@for (c of d.classes; track c.code) {
+        <div class="cc" [class.none]="!c.submitted" [attr.aria-label]="(c.code | cls) + (c.submitted ? ': ' + c.present + ' of ' + c.strength + ' present' : ': attendance not submitted')">
+          <svg viewBox="0 0 36 36" aria-hidden="true"><circle class="bg" cx="18" cy="18" r="15.9155"/><circle class="fg" [class.good]="c.submitted && pctC(c) >= 90" [class.mid]="c.submitted && pctC(c) >= 75 && pctC(c) < 90" [class.low]="c.submitted && pctC(c) < 75" cx="18" cy="18" r="15.9155" [attr.stroke-dasharray]="(c.submitted ? pctC(c) : 0) + ' 100'" transform="rotate(-90 18 18)"/></svg>
+          <b class="pc">{{ c.submitted ? pctC(c) + '%' : '–' }}</b><span class="nm">{{ c.code | cls }}</span><span class="ct">{{ c.submitted ? c.present + '/' + c.strength : 'Not submitted' }}</span>
         </div> }</div></section>
     } @else if (!error()) { <div class="empty"><span class="spin"></span> Loading…</div> }
   </div>
+  @if (sylOpen()) {
+    <div class="ov" (click)="sylOpen.set(false)"><div class="dlg" role="dialog" aria-modal="true" aria-label="Syllabus progress by class" (click)="$event.stopPropagation()" style="--c:#0b2a7a">
+      <header><span class="sw"></span><div><h2>Syllabus progress by class</h2><p>Subjects completed in each class</p></div><button class="x" type="button" (click)="sylOpen.set(false)" aria-label="Close">✕</button></header>
+      <ul>@for (c of sylRows(); track c.code) { <li><span class="nm">{{ c.code | cls }}</span><span class="nt">{{ c.total ? c.done + ' of ' + c.total + ' subjects' : 'Not added' }}</span><b class="mono">{{ c.total ? c.pct + '%' : '–' }}</b></li> }</ul>
+      <footer><a class="btn sm" routerLink="/syllabus" (click)="sylOpen.set(false)">Open syllabus</a> <button class="btn pri" type="button" (click)="sylOpen.set(false)">Close</button></footer>
+    </div></div>
+  }
   @if (pop(); as p) {
     <div class="ov" (click)="pop.set(null)"><div class="dlg" role="dialog" aria-modal="true" [attr.aria-label]="p.title" (click)="$event.stopPropagation()" [style.--c]="p.color">
       <header><span class="sw"></span><div><h2>{{ p.title }}</h2><p>{{ p.sub }}</p></div><button class="x" type="button" (click)="pop.set(null)" aria-label="Close">✕</button></header>
@@ -138,7 +175,13 @@ import { AbsencePieComponent, PieSlice } from '../../core/absence-pie.component'
   }`,
 })
 export class DashboardComponent implements OnInit {
-  private api = inject(Api); private auth = inject(Auth);
+  private api = inject(Api); auth = inject(Auth);
+  sylOpen = signal(false); sylLoaded = signal(false); sylRows = signal<{ code: string; done: number; total: number; pct: number }[]>([]);
+  sylAll = computed(() => { const r = this.sylRows(); const total = r.reduce((a, c) => a + c.total, 0), done = r.reduce((a, c) => a + c.done, 0); return total ? { total, done, pct: Math.round(done * 100 / total) } : null; });
+  private alertSvc = inject(Alerts); private sync = effect(() => this.alertSvc.count.set(this.d() ? this.alerts() : null), { allowSignalWrites: true }); exams = signal<any[]>([]);
+  todayExam = computed(() => { const t = isoToday(), x = this.exams().filter(e => e.date === t); return x.length ? 'Exam: ' + [...new Set(x.map(e => e.subject))].slice(0, 2).join(', ') : 'No exam today'; });
+  pctC = (c: any) => c.strength ? Math.round(c.present * 100 / c.strength) : 0;
+  alerts = computed(() => { const x = this.d(); return x ? (x.pendingLeaves || 0) + (x.classesNotSubmitted || 0) : 0; });
   MASK = '₹ ••••';
   /** The principal can hide the fee amounts on the dashboard (for example when someone is looking over the shoulder); the latest receipts stay listed with their amounts hidden. */
   hideFees = signal((() => { try { return localStorage.getItem('c1c-hide-fees') === '1'; } catch { return false; } })());
@@ -170,6 +213,12 @@ export class DashboardComponent implements OnInit {
   }
   @HostListener('document:keydown.escape') closePop() { this.pop.set(null); }
   ngOnInit() {
+    this.api.get<any[]>('/exam-schedule').subscribe({ next: r => this.exams.set(r), error: () => {} });
+    this.api.get<any[]>('/school/classes').subscribe({ next: cs => {
+      if (!cs.length) { this.sylLoaded.set(true); return; }
+      forkJoin(cs.map(c => this.api.get<any[]>('/syllabus', { classCode: c.code }).pipe(catchError(() => of([]))))).subscribe(all => {
+        this.sylRows.set(cs.map((c, i) => { const rows = all[i] as any[], subs = [...new Set(rows.map(r => r.subject))], done = subs.filter(x => rows.filter(r => r.subject === x).every(r => r.status === 'DONE')).length; return { code: c.code, done, total: subs.length, pct: subs.length ? Math.round(done * 100 / subs.length) : 0 }; }));
+        this.sylLoaded.set(true); }); }, error: () => this.sylLoaded.set(true) });
     this.api.get('/school/dashboard').subscribe({ next: r => this.d.set(r), error: e => this.error.set(errText(e)) });
     this.api.get('/stats/school', { days: 30 }).subscribe({ next: r => this.st.set(r), error: () => this.st.set(null) });
   }
