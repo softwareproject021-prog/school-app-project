@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Api, errText } from '../../core/api.service';
 import { Toast } from '../../core/toast.service';
 import { Auth } from '../../core/auth.service';
-import { ClassPipe, InrPipe } from '../../core/format';
+import { ClassPipe, InrPipe, sortByClass } from '../../core/format';
 
 @Component({
   selector: 'app-fees', standalone: true, imports: [FormsModule, DecimalPipe, ClassPipe, InrPipe],
@@ -224,7 +224,7 @@ export class FeesComponent implements OnInit {
   typedD() { clearTimeout(this.td); this.td = setTimeout(() => this.loadD(), 250); }
   loadD() { this.api.get('/fees/discounts', { q: this.dq, classCode: this.dclass }).subscribe(r => this.dd.set(r)); }
   typed() { clearTimeout(this.t); this.t = setTimeout(() => this.load(), 250); }
-  load() { this.api.get('/fees', { q: this.q, classCode: this.classCode, status: this.status }).subscribe(r => this.d.set(r)); }
+  load() { this.api.get('/fees', { q: this.q, classCode: this.classCode, status: this.status }).subscribe(r => this.d.set({ ...r, rows: sortByClass<any>(r.rows || []) })); }
   edit(r: any) { this.rc.set(null); this.hs.set(null); this.ed.set(this.ed()?.studentId === r.studentId ? null : r); this.amt = r.feeDiscount || 0; this.pct = r.feeTotal ? Math.round(this.amt * 1000 / r.feeTotal) / 10 : 0; this.why = r.discountReason || ''; }
   openReceipt(r: any) {
     this.ed.set(null); this.rErr.set(''); this.voidId.set(null);

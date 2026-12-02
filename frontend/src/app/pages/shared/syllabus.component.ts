@@ -89,15 +89,8 @@ export class SyllabusComponent implements OnInit {
   f = { subject: '', title: '' };
   subjects = computed(() => [...new Set(this.rows().map(r => r.subject))]);
   subjectOptions = computed(() => [...new Set([...this.subjects(), ...SUBJECTS])]);
-  /** One colour per subject: well-known subjects keep a fixed colour, any other subject gets a stable colour from its name. */
-  private static readonly SUBJECT_COLOURS: Record<string, string> = { maths: '#2563eb', math: '#2563eb', mathematics: '#2563eb', science: '#16a34a', english: '#ea580c', telugu: '#db2777', hindi: '#9333ea', social: '#ca8a04', 'social studies': '#ca8a04', evs: '#0d9488', computer: '#0891b2', computers: '#0891b2', physics: '#4f46e5', chemistry: '#dc2626', biology: '#65a30d', sanskrit: '#b45309', drawing: '#e11d48', 'general knowledge': '#0369a1', gk: '#0369a1', reasoning: '#c026d3', 'moral science': '#0f766e' };
-  private static readonly FALLBACK = ['#2563eb', '#16a34a', '#ea580c', '#db2777', '#9333ea', '#0d9488', '#ca8a04', '#dc2626', '#0891b2', '#4f46e5'];
-  col(subject: string): string {
-    const k = (subject || '').trim().toLowerCase();
-    const known = SyllabusComponent.SUBJECT_COLOURS[k]; if (known) return known;
-    let h = 0; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-    return SyllabusComponent.FALLBACK[h % SyllabusComponent.FALLBACK.length];
-  }
+  /** Every subject uses the same green, so the whole page reads as one calm colour. */
+  col(_subject: string): string { return '#16a34a'; }
   private statusOf = (s: string) => { const it = this.rows().filter(r => r.subject === s); return it.length && it.every(r => r.status === 'DONE') ? 'Completed' : it.some(r => r.status !== 'TODO') ? 'In progress' : 'Not started'; };
   subjDone = computed(() => this.subjects().filter(s => this.statusOf(s) === 'Completed').length);
   pct = computed(() => this.subjects().length ? Math.round(this.subjDone() * 100 / this.subjects().length) : 0);

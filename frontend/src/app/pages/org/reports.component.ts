@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api, errText } from '../../core/api.service';
 import { Toast } from '../../core/toast.service';
-import { ClassPipe } from '../../core/format';
+import { ClassPipe, sortByClass } from '../../core/format';
 import { isoToday } from '../../core/dates';
 import { downloadXlsx } from '../../core/excel';
 
@@ -74,31 +74,31 @@ export class ReportsComponent implements OnInit {
   attendance() {
     if (!this.range(this.a)) return;
     this.run('att', () => this.api.get('/reports/attendance', this.a), d => downloadXlsx(`attendance-${this.a.from}-to-${this.a.to}`, 'Attendance',
-      ['Class', 'Roll', 'Student', 'Days present', 'Days absent', 'Days marked', 'Attendance %', 'Dates absent'],
-      d.rows.map((x: any) => [x.classCode, x.roll, x.name, x.present, x.absent, x.total, x.percent, x.absentDates]), [10, 8, 26, 14, 13, 13, 14, 50]),
+      ['S.No', 'Class', 'Roll', 'Student', 'Days present', 'Days absent', 'Days marked', 'Attendance %', 'Dates absent'],
+      sortByClass<any>(d.rows).map((x: any, i: number) => [i + 1, x.classCode, x.roll, x.name, x.present, x.absent, x.total, x.percent, x.absentDates]), [7, 10, 8, 26, 14, 13, 13, 14, 50]),
       'No students found for that class.');
   }
   fees() {
     this.run('fee', () => this.api.get('/fees', this.fe), d => downloadXlsx('fee-report-' + isoToday(), 'Fees',
-      ['Class', 'Student', 'Phone', 'Class fee', 'Bus fee', 'Hostel fee', 'Total', 'Discount', 'Discount reason', 'To pay', 'Paid', 'Pending'],
-      d.rows.map((x: any) => [x.classCode, x.name, x.phone, x.classFee, x.busFee, x.hostelFee, x.feeTotal, x.feeDiscount, x.discountReason, x.feeNet, x.feePaid, x.feeDue]), [10, 26, 14, 12, 10, 11, 11, 11, 24, 12, 12, 12]),
+      ['S.No', 'Class', 'Student', 'Phone', 'Class fee', 'Books fee', 'Bus fee', 'Hostel fee', 'Total', 'Discount', 'Discount reason', 'To pay', 'Paid', 'Pending'],
+      sortByClass<any>(d.rows).map((x: any, i: number) => [i + 1, x.classCode, x.name, x.phone, x.classFee, x.booksFee || 0, x.busFee, x.hostelFee, x.feeTotal, x.feeDiscount, x.discountReason, x.feeNet, x.feePaid, x.feeDue]), [7, 10, 26, 14, 12, 11, 10, 11, 11, 11, 24, 12, 12, 12]),
       'No students match those choices.');
   }
   receipts() {
     if (!this.range(this.r)) return;
     this.run('rec', () => this.api.get('/reports/receipts', this.r), d => downloadXlsx(`receipts-${this.r.from}-to-${this.r.to}`, 'Receipts',
-      ['Date', 'Receipt no', 'Student', 'Class', 'Amount', 'Mode', 'Note', 'Recorded by'],
-      d.rows.map((x: any) => [x.date, x.receiptNo, x.student, x.classCode, x.amount, x.mode, x.note, x.recordedBy]), [12, 14, 26, 10, 12, 10, 30, 18]),
+      ['S.No', 'Date', 'Receipt no', 'Student', 'Class', 'Amount', 'Mode', 'Note', 'Recorded by'],
+      d.rows.map((x: any, i: number) => [i + 1, x.date, x.receiptNo, x.student, x.classCode, x.amount, x.mode, x.note, x.recordedBy]), [7, 12, 14, 26, 10, 12, 10, 30, 18]),
       'No receipts in those dates.');
   }
   students() {
     this.run('stu', () => this.api.get('/school/students', this.s), d => downloadXlsx('students-' + isoToday(), 'Students',
-      ['Class', 'Roll', 'Student', 'Parent', 'Phone'], d.map((x: any) => [x.classCode, x.roll, x.name, x.parentName, x.phone]), [10, 8, 26, 26, 16]),
+      ['S.No', 'Class', 'Roll', 'Student', 'Parent', 'Phone'], sortByClass<any>(d).map((x: any, i: number) => [i + 1, x.classCode, x.roll, x.name, x.parentName, x.phone]), [7, 10, 8, 26, 26, 16]),
       'No students found.');
   }
   teachers() {
     this.run('tea', () => this.api.get('/school/teachers'), d => downloadXlsx('teachers-' + isoToday(), 'Teachers',
-      ['Teacher', 'Subject', 'Phone', 'Periods per week'], d.map((x: any) => [x.name, x.subject, x.phone, x.periodsPerWeek]), [26, 16, 16, 16]),
+      ['S.No', 'Teacher', 'Subject', 'Phone', 'Periods per week'], d.map((x: any, i: number) => [i + 1, x.name, x.subject, x.phone, x.periodsPerWeek]), [7, 26, 16, 16, 16]),
       'No teachers found.');
   }
 }

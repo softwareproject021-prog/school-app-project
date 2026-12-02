@@ -24,3 +24,13 @@ export class InrPipe implements PipeTransform {
 export class ClassPipe implements PipeTransform {
   transform(c: string | null | undefined): string { return (c ?? '').replace(/^(\d+)(\w)$/, '$1-$2'); }
 }
+
+/** Natural class order: 1A, 1B, 2A ... 9A, 10A (a plain text sort puts 10A before 1A). Rows of the same class keep their order. */
+export function classKey(code: string): [number, string] {
+  const m = /^\s*(\d+)\s*-?\s*(.*)$/.exec(code || '');
+  return m ? [Number(m[1]), (m[2] || '').toUpperCase()] : [-1, (code || '').toUpperCase()];
+}
+export function sortByClass<T>(rows: T[], get: (r: T) => string = (r: any) => r.classCode): T[] {
+  return rows.map((r, i) => ({ r, i, k: classKey(get(r)) }))
+    .sort((a, b) => a.k[0] - b.k[0] || a.k[1].localeCompare(b.k[1]) || a.i - b.i).map(x => x.r);
+}
