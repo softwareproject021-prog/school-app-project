@@ -10,8 +10,9 @@ import { ClassPipe, InrPipe } from '../../core/format';
   template: `
   <div class="head"><div><h1>Fees</h1><p class="sub">Academic year 2026–27. Start with the fee structure, then collect payments.</p></div><button class="btn acc" (click)="remind()">Send reminders to filtered list</button></div>
   <div class="stack">
-    <ol class="flow" aria-label="How fees work"><li><b>1</b><span>Set the <em>fee structure</em> for each class and bus</span></li><li><b>2</b><span>Student fee = Class fee + Bus + Hostel</span></li><li><b>3</b><span>Give a <em>discount</em> if needed (principal only)</span></li><li><b>4</b><span><em>Collect</em> payments and give receipts</span></li></ol>
-    <div class="ftabs" role="tablist"><button role="tab" [class.on]="tab()==='plan'" (click)="go('plan')">1. Fee structure</button><button role="tab" [class.on]="tab()==='reg'" (click)="go('reg')">2. Collect fees</button><button role="tab" [class.on]="tab()==='disc'" (click)="go('disc')">3. Discounts@if (dd()?.students) { <span class="cnt">{{ dd().students }}</span> }</button><button role="tab" [class.on]="tab()==='bulk'" (click)="go('bulk')">Discount many</button></div>
+
+    <div class="ftabs" role="tablist"><button role="tab" [class.on]="tab()==='plan'" (click)="go('plan')">Fee structure</button><button role="tab" [class.on]="tab()==='reg'" (click)="go('reg')">Collect fees</button><button role="tab" [class.on]="tab()==='disc'" (click)="go('disc')">Discounts@if (dd()?.students) { <span class="cnt">{{ dd().students }}</span> }</button><button role="tab" [class.on]="tab()==='bulk'" (click)="go('bulk')">Discount many</button></div>
+    <p class="muted" style="margin:0">Student fee = Class fee + Bus + Hostel − Discount.</p>
     @if (tab()==='reg') { @if (d(); as d) {
     <div class="kpis"><div class="kpi"><div class="l">Fee before discount</div><div class="v">{{ d.gross | inr }}</div></div><div class="kpi warn"><div class="l">Discounts</div><div class="v">{{ d.discount | inr }}</div></div><div class="kpi"><div class="l">Billed</div><div class="v">{{ d.billed | inr }}</div></div><div class="kpi good"><div class="l">Collected</div><div class="v">{{ d.collected | inr }}</div></div>
       <div class="kpi bad"><div class="l">Outstanding</div><div class="v">{{ d.outstanding | inr }}</div></div><div class="kpi"><div class="l">Collection</div><div class="v">{{ d.billed ? (d.collected / d.billed * 100 | number:'1.0-0') : 0 }}%</div></div></div>
@@ -21,22 +22,25 @@ import { ClassPipe, InrPipe } from '../../core/format';
         <select [(ngModel)]="status" (change)="load()" aria-label="Fee status"><option value="due">Fully due</option><option value="partial">Partly paid</option><option value="paid">Paid</option><option value="all">All</option></select></div>
       @if (d.rows.length === 0) { <div class="empty">No students match.</div> } @else {
       <p class="muted" style="margin:0 0 8px">{{ d.rows.length }} students</p>
-      <div class="tw"><table><thead><tr><th>Class</th><th>Name</th><th>Parent phone</th><th class="n">Total fee</th><th class="n">Discount</th><th class="n">To pay</th><th class="n">Paid</th><th class="n">Balance due</th><th>Status</th><th></th></tr></thead><tbody>
+      <div class="tw"><table class="ft"><thead><tr><th>Student details</th><th>Total fee</th><th>Discount</th><th>Paid</th><th>Due</th><th><span class="sr">Actions</span></th></tr></thead><tbody>
         @for (r of d.rows; track r.studentId) {
-          <tr><td>{{ r.classCode | cls }}</td><td>{{ r.name }}</td><td class="mono">{{ r.phone }}</td><td class="n">{{ r.feeTotal | inr }}<div class="muted brk">Tuition {{ r.classFee | inr }}@if (r.busFee) { + Bus {{ r.busFee | inr }} }@if (r.hostelFee) { + Hostel {{ r.hostelFee | inr }} }</div></td>
-            <td class="n">{{ r.feeDiscount ? ('−' + (r.feeDiscount | inr)) : '—' }}@if (r.feeDiscount) { <div class="muted brk">{{ pctOf(r) }}% · {{ r.discountReason }}@if (r.discountBy) { · by {{ r.discountBy }} } </div> }</td><td class="n"><b>{{ r.feeNet | inr }}</b></td><td class="n">{{ r.feePaid | inr }}</td><td class="n">{{ r.feeDue | inr }}</td>
-            <td><span class="pill" [class.good]="r.feeDue===0" [class.warn]="r.feePaid>0 && r.feeDue>0" [class.bad]="r.feePaid===0">{{ r.feeDue === 0 ? 'Paid' : r.feePaid ? 'Partial' : 'Due' }}</span></td>
-            <td><button class="btn sm pri" (click)="openReceipt(r)" [attr.aria-label]="'Receive payment from the parent of ' + r.name">Receive payment</button> <button class="btn sm" (click)="edit(r)">{{ r.feeDiscount ? 'Change discount' : 'Give discount' }}</button> <button class="btn sm" (click)="openHostel(r)">{{ r.hostelFee ? 'Hostel: ' + (r.hostelFee | inr) : 'Hostel fee' }}</button></td></tr>
-          @if (hs()?.studentId === r.studentId) { <tr><td colspan="10" style="background:var(--sunk)">
-            <form class="bar" style="margin:0" (ngSubmit)="saveHostel()">
+          <tr>
+            <td class="sd"><b>Name: {{ r.name }}</b><span>Class: {{ r.classCode | cls }}</span><span>Ph: {{ r.phone }}</span></td>
+            <td class="tf"><b>{{ r.feeTotal | inr }}</b><span>Tuition: {{ r.classFee | inr }}</span>@if (r.busFee) { <span>Bus: {{ r.busFee | inr }}</span> }@if (r.hostelFee) { <span>Hostel: {{ r.hostelFee | inr }}</span> }</td>
+            <td class="dc">@if (r.feeDiscount) { <b>−{{ r.feeDiscount | inr }}</b><span>{{ pctOf(r) }}%@if (r.discountReason) { · {{ r.discountReason }} }</span> } @else { <span>—</span> }</td>
+            <td class="pd"><b>{{ r.feePaid | inr }}</b></td>
+            <td class="du"><b>{{ r.feeDue | inr }}</b><span class="pill" [class.good]="r.feeDue===0" [class.warn]="r.feePaid>0 && r.feeDue>0" [class.bad]="r.feePaid===0">{{ r.feeDue === 0 ? 'Paid' : r.feePaid ? 'Partial' : 'Due' }}</span></td>
+            <td class="ac">@if (r.feeDue > 0) { <button class="btn sm pri" (click)="openReceipt(r)" [attr.aria-label]="'Receive payment from the parent of ' + r.name">Receive payment</button> }
+              <button class="btn sm" (click)="edit(r)">{{ r.feeDiscount ? 'Change discount' : 'Discount' }}</button><button class="btn sm" (click)="openHostel(r)">{{ r.hostelFee ? 'Hostel ' + (r.hostelFee | inr) : 'Hostel' }}</button></td>
+          </tr>
+          @if (hs()?.studentId === r.studentId) { <tr class="frm"><td colspan="6"><form class="bar" style="margin:0" (ngSubmit)="saveHostel()">
               <b>Hostel for {{ r.name }}</b>
               <label>Hostel fee for the year (₹)<input type="number" name="hfee" min="0" [(ngModel)]="hAmt"></label>
               <label>Room (optional)<input type="text" name="hroom" maxlength="40" [(ngModel)]="hRoom" placeholder="e.g. B-12"></label>
               <span class="muted">New annual fee: <b>{{ r.classFee + r.busFee + (hAmt || 0) | inr }}</b> (set 0 if the student is not a boarder)</span>
               <button class="btn pri" type="submit">Save</button><button class="btn" type="button" (click)="hs.set(null)">Cancel</button>
             </form></td></tr> }
-          @if (ed()?.studentId === r.studentId) { <tr><td colspan="10" style="background:var(--sunk)">
-            <form class="bar" style="margin:0" (ngSubmit)="saveDiscount()">
+          @if (ed()?.studentId === r.studentId) { <tr class="frm"><td colspan="6"><form class="bar" style="margin:0" (ngSubmit)="saveDiscount()">
               <b>Discount for {{ r.name }}</b>
               <label>Amount (₹)<input type="number" name="amt" min="0" [max]="r.feeTotal" [(ngModel)]="amt" (ngModelChange)="pctFrom()"></label>
               <label>or percent<input type="number" name="pct" min="0" max="100" [(ngModel)]="pct" (ngModelChange)="amtFrom(r.feeTotal)"></label>
@@ -44,7 +48,8 @@ import { ClassPipe, InrPipe } from '../../core/format';
               <span class="eq"><span>Fee <b>{{ r.feeTotal | inr }}</b></span><i>−</i><span>Discount <b>{{ amt || 0 | inr }}</b></span><i>=</i><span class="pay">Parent pays <b>{{ r.feeTotal - (amt || 0) | inr }}</b></span><i>·</i><span>Already paid <b>{{ r.feePaid | inr }}</b></span><i>·</i><span>Still due <b>{{ max0(r.feeTotal - (amt || 0) - r.feePaid) | inr }}</b></span></span>
               <button class="btn pri" type="submit">Save</button><button class="btn" type="button" (click)="ed.set(null)">Cancel</button>
               @if (r.feeDiscount) { <button class="btn danger" type="button" (click)="amt = 0; saveDiscount()">Remove discount</button> }
-            </form></td></tr> } }
+            </form></td></tr> }
+        }
       </tbody></table></div> }
     </section> } }
 
@@ -150,7 +155,18 @@ import { ClassPipe, InrPipe } from '../../core/format';
           @if (p.recordedBy) { @if (voidId() === p.id) { <button class="btn sm danger" type="button" (click)="voidReceipt(p)">Yes, cancel</button><button class="btn sm" type="button" (click)="voidId.set(null)">No</button> } @else { <button class="btn sm" type="button" (click)="voidId.set(p.id)">Cancel receipt</button> } }</li> }</ul></details> }
     </div></div>
   }`,
-  styles: [`.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;list-style:none;margin:0;padding:0}.flow li{display:flex;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px}.flow b{flex:none;width:24px;height:24px;border-radius:99px;background:var(--grad);color:#fff;display:grid;place-items:center;font-size:12px}.flow em{font-style:normal;font-weight:700}@media (max-width:760px){.flow{grid-template-columns:1fr 1fr}}
+  styles: [`.ft{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+    .ft th{background:#0b2a7a;color:#fff;text-align:left;font-size:13px;letter-spacing:.03em;text-transform:uppercase;padding:11px 14px;border-right:1px solid rgba(255,255,255,.25)}.ft th:last-child{border-right:0}
+    .ft td{padding:12px 14px;vertical-align:top;border-top:1px solid var(--line);border-right:1px solid var(--line);background:var(--surface)}.ft td:last-child{border-right:0}
+    .ft td > b,.ft td > span{display:block}.ft td span{font-size:12.5px;color:var(--muted);line-height:1.5}.ft td b{font-size:14px}
+    .ft .sd b{font-size:15px;color:var(--ink)}.ft .tf b{font:800 15px var(--mono)}.ft .dc b{color:#b45309;font-family:var(--mono)}.ft .pd b{font:700 14px var(--mono);color:#15803d}.ft .du b{font:800 15px var(--mono);color:#b91c1c;margin-bottom:4px}.ft .du .pill{display:inline-block}
+    .ft .ac{display:flex;flex-direction:column;gap:6px;align-items:stretch;min-width:132px}.ft tr.frm td{background:var(--sunk);border-right:0}
+    @media (max-width:760px){.ft th:nth-child(3),.ft td:nth-child(3){display:none}.ft td,.ft th{padding:10px}}
+    .ft.cards{border:0;border-radius:0}.ft.cards td{border-right:0}.ft.cards td:nth-child(3){display:flex}.ft.cards td > b,.ft.cards td > span{display:block}
+    .ft.cards td.sd,.ft.cards td.tf{flex-direction:column;align-items:flex-start;gap:3px;text-align:left}.ft.cards td.sd b{font-size:16px}
+    .ft.cards td.ac{flex-direction:column;align-items:stretch;min-width:0}.ft.cards tr.frm{padding:0}.ft.cards tr.frm td{display:block;padding:12px 0}
+    .ft.cards td.du{align-items:center}.ft.cards td.du b{margin:0}
+    .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;list-style:none;margin:0;padding:0}.flow li{display:flex;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px}.flow b{flex:none;width:24px;height:24px;border-radius:99px;background:var(--grad);color:#fff;display:grid;place-items:center;font-size:12px}.flow em{font-style:normal;font-weight:700}@media (max-width:760px){.flow{grid-template-columns:1fr 1fr}}
     .brk{font-size:11px;font-weight:600;white-space:normal;min-width:150px;max-width:210px;margin-left:auto;line-height:1.3}
     .eq{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line);font-size:13px}.eq i{font-style:normal;color:var(--muted)}.eq .pay{background:var(--good-soft);color:var(--good);padding:2px 9px;border-radius:99px}.ov{position:fixed;inset:0;z-index:60;background:rgb(10 20 45/.55);backdrop-filter:blur(3px);display:grid;place-items:center;padding:16px;animation:fade .15s}
     .dlg{width:min(520px,100%);max-height:92vh;overflow:auto;background:var(--surface);border-radius:20px;box-shadow:0 24px 60px rgb(10 20 45/.4);animation:rise .18s}

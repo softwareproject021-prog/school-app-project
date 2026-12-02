@@ -17,6 +17,8 @@ import { AbsencePieComponent, PieSlice } from '../../core/absence-pie.component'
     .band .sep{width:1px;height:26px;background:rgba(255,255,255,.35)}.band b{font-weight:800}.band .yl{color:#ffd23f;font-weight:800;margin-left:4px}
     .band .sp{flex:1}.band a.bell{position:relative;color:#fff;text-decoration:none;font-size:18px;line-height:1}.band .bc{position:absolute;top:-7px;right:-9px;background:#e11d48;color:#fff;border-radius:99px;font:700 10px var(--mono);min-width:16px;height:16px;display:grid;place-items:center;padding:0 4px}
     .band .today{opacity:.85;font-size:13px;font-weight:600}
+    .att .big{font:800 26px var(--mono);color:#0b2a7a}.att .pb2{height:8px;border-radius:99px;background:var(--sunk);overflow:hidden;margin:8px 0 10px}.att .pb2 i{display:block;height:100%;background:var(--good);border-radius:99px}
+    .chips2{display:flex;flex-wrap:wrap;gap:6px}.chips2 .c{font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--sunk);color:var(--muted)}.chips2 .c b{font-family:var(--mono);color:var(--ink)}.chips2 .good{background:var(--good-soft);color:#15803d}.chips2 .bad{background:var(--bad-soft);color:#b91c1c}
     .grid2.cols{align-items:start}
     .cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px}
     .cc{position:relative;display:grid;justify-items:center;gap:1px;padding:10px 6px 8px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
@@ -106,17 +108,6 @@ import { AbsencePieComponent, PieSlice } from '../../core/absence-pie.component'
     }
     <div class="grid2 cols">
       <div class="stack">
-      <section class="panel"><div class="ph"><h2>Today's attendance</h2><a class="btn sm" routerLink="/attendance">Open</a></div>
-        <div class="ring">
-          <svg viewBox="0 0 42 42" role="img" [attr.aria-label]="'Attendance ' + d.attendancePct + ' percent'">
-            <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--line)" stroke-width="5"/>
-            <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--good)" stroke-width="5" stroke-linecap="round" [attr.stroke-dasharray]="d.attendancePct + ' ' + (100 - d.attendancePct)" stroke-dashoffset="25"/>
-          </svg>
-          <div><div class="big">{{ d.attendancePct }}%</div><div class="legend">
-            <span><i class="dotk" style="background:var(--good)"></i>Present <b>{{ d.present }}</b></span><span><i class="dotk" style="background:var(--bad)"></i>Absent <b>{{ d.absent }}</b></span>
-            <span><i class="dotk" style="background:var(--line)"></i>Not submitted <b>{{ d.classesNotSubmitted }}</b> {{ d.classesNotSubmitted === 1 ? 'class' : 'classes' }}</span></div></div>
-        </div>
-      </section>
       <section class="panel"><div class="ph"><h2>Needs your attention</h2></div>
         <div class="todo">
           @if (d.classesNotSubmitted) { <a class="warn" routerLink="/attendance"><span>{{ d.classesNotSubmitted }} class(es) have not submitted attendance</span><b>Open →</b></a> }
