@@ -46,7 +46,7 @@ import { longToday } from '../../core/dates';
     @if (error()) { <div class="err" role="alert">{{ error() }}</div> }
     @if (sheet(); as s) {
       <div class="stats" aria-live="polite">
-        <div class="stat"><div class="n">{{ s.students.length }}</div><div class="t">Students</div></div>
+        <div class="stat"><div class="n">{{ s.students.length }}</div><div class="t">Total students</div></div>
         <div class="stat p"><div class="n">{{ presentCount() }}</div><div class="t">Present</div></div>
         <div class="stat a"><div class="n">{{ absent().size }}</div><div class="t">Absent</div></div>
       </div>

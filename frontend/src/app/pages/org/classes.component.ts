@@ -25,8 +25,6 @@ import { ClassPipe } from '../../core/format';
   @if (rows().length === 0) {
     <section class="panel"><div class="empty">No classes yet. Click <b>+ Add class</b> to create your first one, for example Class 8, Section A.</div></section>
   } @else {
-    <div class="note">Timetable: invite at least as many teachers as classes, then generate a clash-free weekly timetable. It replaces the current one.
-      <div class="bar" style="margin:8px 0 0">@if (confirmGen()) { <button class="btn sm danger" (click)="generate()">Yes, replace the timetable</button> <button class="btn sm" (click)="confirmGen.set(false)">Cancel</button> } @else { <button class="btn sm" (click)="confirmGen.set(true)">Generate timetable</button> }</div></div>
   @if (editCode(); as code) {
     <section class="panel"><div class="ph"><h2>Edit class {{ code | cls }}</h2></div>
       <form class="form" (ngSubmit)="saveEdit()">
@@ -52,7 +50,7 @@ import { ClassPipe } from '../../core/format';
 })
 export class ClassesComponent implements OnInit {
   private api = inject(Api); private router = inject(Router); private toast = inject(Toast);
-  rows = signal<any[]>([]); rooms = signal<any[]>([]); teachers = signal<any[]>([]); showForm = signal(false); error = signal(''); confirmGen = signal(false);
+  rows = signal<any[]>([]); rooms = signal<any[]>([]); teachers = signal<any[]>([]); showForm = signal(false); error = signal('');
   editCode = signal<string | null>(null); confirmRemove = signal<string | null>(null);
   ef: any = { room: '', classTeacherId: null, onlineLink: '', onlineTime: '' };
   online = (code: string) => { const c = this.rooms().find(r => r.code === code); return c?.onlineLink ? c : null; };
@@ -90,9 +88,5 @@ export class ClassesComponent implements OnInit {
     this.api.post('/school/classes', this.f).subscribe({ next: () => { this.toast.show('Class ' + this.f.grade + this.f.section.toUpperCase() + ' added'); this.f = { ...this.f, room: '', classTeacherId: null }; this.load(); setTimeout(() => this.f.section = this.nextSection(), 400); }, error: e => this.error.set(errText(e)) });
   }
   remove(code: string) { this.api.delete('/school/classes/' + code).subscribe({ next: () => { this.toast.show('Class removed'); this.confirmRemove.set(null); this.load(); }, error: e => { this.confirmRemove.set(null); this.toast.show(errText(e), 6000); } }); }
-  generate() {
-    this.confirmGen.set(false);
-    this.api.post<any>('/school/timetable/generate').subscribe({ next: r => this.toast.show('Timetable built for ' + r.classes + ' classes'), error: e => this.toast.show(errText(e)) });
-  }
   go(path: string, code: string) { this.router.navigate([path], { queryParams: { classCode: code } }); }
 }
