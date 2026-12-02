@@ -3,44 +3,45 @@ import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Api, errText } from '../../core/api.service';
 import { Toast } from '../../core/toast.service';
+import { Auth } from '../../core/auth.service';
 import { ClassPipe, InrPipe } from '../../core/format';
 
 @Component({
   selector: 'app-fees', standalone: true, imports: [FormsModule, DecimalPipe, ClassPipe, InrPipe],
   template: `
-  <div class="head"><div><h1>Fees</h1><p class="sub">Academic year 2026–27. Start with the fee structure, then collect payments.</p></div><button class="btn acc" (click)="remind()">Send reminders to filtered list</button></div>
+  <div class="head"><div><h1>Fees: Academic year 2026–27</h1><p class="sub">Set the class-wise fee structure and books fee, then collect payments.</p></div><button class="btn acc" (click)="remind()">Send reminders to filtered list</button></div>
   <div class="stack">
 
-    <div class="ftabs" role="tablist"><button role="tab" [class.on]="tab()==='plan'" (click)="go('plan')">Fee structure</button><button role="tab" [class.on]="tab()==='reg'" (click)="go('reg')">Collect fees</button><button role="tab" [class.on]="tab()==='disc'" (click)="go('disc')">Discounts@if (dd()?.students) { <span class="cnt">{{ dd().students }}</span> }</button><button role="tab" [class.on]="tab()==='bulk'" (click)="go('bulk')">Discount many</button></div>
-    <p class="muted" style="margin:0">Student fee = Class fee + Bus + Hostel − Discount.</p>
+    <div class="ftabs" role="tablist"><button role="tab" [class.on]="tab()==='plan'" (click)="go('plan')">Set fee structure (class-wise)</button><button role="tab" [class.on]="tab()==='reg'" (click)="go('reg')">Collect fees</button><button role="tab" [class.on]="tab()==='disc'" (click)="go('disc')">Discounts@if (dd()?.students) { <span class="cnt">{{ dd().students }}</span> }</button><button role="tab" [class.on]="tab()==='bulk'" (click)="go('bulk')">Discount many</button></div>
+    <p class="muted" style="margin:0">Student fee = Class fee + Books + Bus + Hostel − Discount.</p>
     @if (tab()==='reg') { @if (d(); as d) {
     <div class="kpis"><div class="kpi"><div class="l">Fee before discount</div><div class="v">{{ d.gross | inr }}</div></div><div class="kpi warn"><div class="l">Discounts</div><div class="v">{{ d.discount | inr }}</div></div><div class="kpi"><div class="l">Billed</div><div class="v">{{ d.billed | inr }}</div></div><div class="kpi good"><div class="l">Collected</div><div class="v">{{ d.collected | inr }}</div></div>
       <div class="kpi bad"><div class="l">Outstanding</div><div class="v">{{ d.outstanding | inr }}</div></div><div class="kpi"><div class="l">Collection</div><div class="v">{{ d.billed ? (d.collected / d.billed * 100 | number:'1.0-0') : 0 }}%</div></div></div>
     <section class="panel">
       <div class="bar"><input type="search" [(ngModel)]="q" (ngModelChange)="typed()" placeholder="Search student…" aria-label="Search student">
         <select [(ngModel)]="classCode" (change)="load()" aria-label="Class"><option value="">All classes</option>@for (c of classes(); track c.code) { <option [value]="c.code">Class {{ c.code | cls }}</option> }</select>
-        <select [(ngModel)]="status" (change)="load()" aria-label="Fee status"><option value="due">Fully due</option><option value="partial">Partly paid</option><option value="paid">Paid</option><option value="all">All</option></select></div>
+        <select [(ngModel)]="status" (change)="load()" aria-label="Fee status"><option value="all">All students</option><option value="due">Fully due</option><option value="partial">Partly paid</option><option value="paid">Paid</option></select></div>
       @if (d.rows.length === 0) { <div class="empty">No students match.</div> } @else {
-      <p class="muted" style="margin:0 0 8px">{{ d.rows.length }} students</p>
-      <div class="tw"><table class="ft"><thead><tr><th>Student details</th><th>Total fee</th><th>Discount</th><th>Paid</th><th>Due</th><th><span class="sr">Actions</span></th></tr></thead><tbody>
-        @for (r of d.rows; track r.studentId) {
+      <div class="tw"><table class="ft"><thead><tr><th class="sn">S.no</th><th>Student details</th><th>Total fee</th><th>Discount</th><th>Paid</th><th>Due</th><th><span class="sr">Actions</span></th></tr></thead><tbody>
+        @for (r of d.rows; track r.studentId; let i = $index) {
           <tr>
+            <td class="sn">{{ i + 1 }}</td>
             <td class="sd"><b>Name: {{ r.name }}</b><span>Class: {{ r.classCode | cls }}</span><span>Ph: {{ r.phone }}</span></td>
-            <td class="tf"><b>{{ r.feeTotal | inr }}</b><span>Tuition: {{ r.classFee | inr }}</span>@if (r.busFee) { <span>Bus: {{ r.busFee | inr }}</span> }@if (r.hostelFee) { <span>Hostel: {{ r.hostelFee | inr }}</span> }</td>
+            <td class="tf"><b>{{ r.feeTotal | inr }}</b><span>Tuition: {{ r.classFee | inr }}</span>@if (r.booksFee) { <span>Books: {{ r.booksFee | inr }}</span> }@if (r.busFee) { <span>Bus: {{ r.busFee | inr }}</span> }@if (r.hostelFee) { <span>Hostel: {{ r.hostelFee | inr }}</span> }</td>
             <td class="dc">@if (r.feeDiscount) { <b>−{{ r.feeDiscount | inr }}</b><span>{{ pctOf(r) }}%@if (r.discountReason) { · {{ r.discountReason }} }</span> } @else { <span>—</span> }</td>
             <td class="pd"><b>{{ r.feePaid | inr }}</b></td>
             <td class="du"><b>{{ r.feeDue | inr }}</b><span class="pill" [class.good]="r.feeDue===0" [class.warn]="r.feePaid>0 && r.feeDue>0" [class.bad]="r.feePaid===0">{{ r.feeDue === 0 ? 'Paid' : r.feePaid ? 'Partial' : 'Due' }}</span></td>
-            <td class="ac">@if (r.feeDue > 0) { <button class="btn sm pri" (click)="openReceipt(r)" [attr.aria-label]="'Receive payment from the parent of ' + r.name">Receive payment</button> }
+            <td class="ac">@if (r.feeDue > 0 && isPrincipal()) { <button class="btn sm pri" (click)="openReceipt(r)" [attr.aria-label]="'Receive payment from the parent of ' + r.name">Receive payment</button> }
               <button class="btn sm" (click)="edit(r)">{{ r.feeDiscount ? 'Change discount' : 'Discount' }}</button><button class="btn sm" (click)="openHostel(r)">{{ r.hostelFee ? 'Hostel ' + (r.hostelFee | inr) : 'Hostel' }}</button></td>
           </tr>
-          @if (hs()?.studentId === r.studentId) { <tr class="frm"><td colspan="6"><form class="bar" style="margin:0" (ngSubmit)="saveHostel()">
+          @if (hs()?.studentId === r.studentId) { <tr class="frm"><td colspan="7"><form class="bar" style="margin:0" (ngSubmit)="saveHostel()">
               <b>Hostel for {{ r.name }}</b>
               <label>Hostel fee for the year (₹)<input type="number" name="hfee" min="0" [(ngModel)]="hAmt"></label>
               <label>Room (optional)<input type="text" name="hroom" maxlength="40" [(ngModel)]="hRoom" placeholder="e.g. B-12"></label>
               <span class="muted">New annual fee: <b>{{ r.classFee + r.busFee + (hAmt || 0) | inr }}</b> (set 0 if the student is not a boarder)</span>
               <button class="btn pri" type="submit">Save</button><button class="btn" type="button" (click)="hs.set(null)">Cancel</button>
             </form></td></tr> }
-          @if (ed()?.studentId === r.studentId) { <tr class="frm"><td colspan="6"><form class="bar" style="margin:0" (ngSubmit)="saveDiscount()">
+          @if (ed()?.studentId === r.studentId) { <tr class="frm"><td colspan="7"><form class="bar" style="margin:0" (ngSubmit)="saveDiscount()">
               <b>Discount for {{ r.name }}</b>
               <label>Amount (₹)<input type="number" name="amt" min="0" [max]="r.feeTotal" [(ngModel)]="amt" (ngModelChange)="pctFrom()"></label>
               <label>or percent<input type="number" name="pct" min="0" max="100" [(ngModel)]="pct" (ngModelChange)="amtFrom(r.feeTotal)"></label>
@@ -110,15 +111,16 @@ import { ClassPipe, InrPipe } from '../../core/format';
       </section> }
     @if (tab()==='plan') {
       <section class="panel"><div class="ph"><h2>Fee for each class</h2></div>
-        <div class="note" style="margin-bottom:10px"><b>Step 1.</b> Set the yearly fee of a class and it is applied to every student in it. Parents see their child's class fee on their Fees page.
+        <div class="note" style="margin-bottom:10px"><b>Step 1.</b> Set the yearly fee and the books fee of a class and they are applied to every student in it. Parents see their child's class fee on their Fees page.
           A student is skipped if the new fee is less than their discount or what they have already paid.</div>
         @if (plan(); as pl) {
-          <div class="kpis"><div class="kpi"><div class="l">Classes with a fee set</div><div class="v">{{ setCount(pl.classes) }} of {{ pl.classes.length }}</div></div><div class="kpi good"><div class="l">Expected class fees (before bus, hostel, discount)</div><div class="v">{{ expected(pl.classes) | inr }}</div></div></div>
-          <div class="tw"><table><thead><tr><th>Class</th><th class="n">Students</th><th class="n">Yearly fee per student (Rs)</th><th class="n">Expected from class</th><th></th></tr></thead><tbody>
+          <div class="kpis"><div class="kpi"><div class="l">Classes with a fee set</div><div class="v">{{ setCount(pl.classes) }} of {{ pl.classes.length }}</div></div><div class="kpi good"><div class="l">Expected class + books fees (before bus, hostel, discount)</div><div class="v">{{ expected(pl.classes) | inr }}</div></div></div>
+          <div class="tw"><table><thead><tr><th>Class</th><th class="n">Students</th><th class="n">Yearly fee per student (Rs)</th><th class="n">Books fee per student (Rs)</th><th class="n">Expected from class</th><th></th></tr></thead><tbody>
             @for (c of pl.classes; track c.code) {
               <tr><td><b>{{ c.code | cls }}</b></td><td class="n">{{ c.students }}</td>
                 <td class="n"><input type="number" min="0" class="inl" [value]="c.fee || ''" (input)="setIn('c' + c.code, $any($event.target).value)" [attr.aria-label]="'Yearly fee for class ' + c.code" placeholder="not set"></td>
-                <td class="n">{{ c.fee ? (c.fee * c.students | inr) : '—' }}</td>
+                <td class="n"><input type="number" min="0" class="inl" [value]="c.booksFee || ''" (input)="setIn('k' + c.code, $any($event.target).value)" [attr.aria-label]="'Books fee for class ' + c.code" placeholder="not set"></td>
+                <td class="n">{{ (c.fee || c.booksFee) ? (((c.fee || 0) + (c.booksFee || 0)) * c.students | inr) : '—' }}</td>
                 <td><button class="btn sm pri" [disabled]="pBusy() === 'c' + c.code" (click)="saveClassFee(c)">Save</button></td></tr> }
           </tbody></table></div> } @else { <div class="empty">Loading…</div> }
       </section>
@@ -158,7 +160,7 @@ import { ClassPipe, InrPipe } from '../../core/format';
   styles: [`.ft{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
     .ft th{background:#0b2a7a;color:#fff;text-align:left;font-size:13px;letter-spacing:.03em;text-transform:uppercase;padding:11px 14px;border-right:1px solid rgba(255,255,255,.25)}.ft th:last-child{border-right:0}
     .ft td{padding:12px 14px;vertical-align:top;border-top:1px solid var(--line);border-right:1px solid var(--line);background:var(--surface)}.ft td:last-child{border-right:0}
-    .ft td > b,.ft td > span{display:block}.ft td span{font-size:12.5px;color:var(--muted);line-height:1.5}.ft td b{font-size:14px}
+    .ft .sn{width:52px;text-align:center;font-weight:700;color:var(--muted)}.ft th.sn{text-align:center;color:#fff}.ft td > b,.ft td > span{display:block}.ft td span{font-size:12.5px;color:var(--muted);line-height:1.5}.ft td b{font-size:14px}
     .ft .sd b{font-size:15px;color:var(--ink)}.ft .tf b{font:800 15px var(--mono)}.ft .dc b{color:#b45309;font-family:var(--mono)}.ft .pd b{font:700 14px var(--mono);color:#15803d}.ft .du b{font:800 15px var(--mono);color:#b91c1c;margin-bottom:4px}.ft .du .pill{display:inline-block}
     .ft .ac{display:flex;flex-direction:column;gap:6px;align-items:stretch;min-width:132px}.ft tr.frm td{background:var(--sunk);border-right:0}
     @media (max-width:760px){.ft th:nth-child(3),.ft td:nth-child(3){display:none}.ft td,.ft th{padding:10px}}
@@ -193,7 +195,9 @@ import { ClassPipe, InrPipe } from '../../core/format';
     .ftabs button.on{background:var(--grad);color:#fff;border-color:transparent}.cnt{margin-left:6px;background:var(--accent-soft);color:var(--warn);border-radius:99px;padding:0 7px;font-size:12px}`],
 })
 export class FeesComponent implements OnInit {
-  private api = inject(Api); private toast = inject(Toast);
+  private api = inject(Api); private toast = inject(Toast); private auth = inject(Auth);
+  /** Only the school principal records payments; the platform owner viewing a school can look but not receive money. */
+  isPrincipal = () => this.auth.role() === 'ORG_ADMIN';
   tab = signal<'reg' | 'disc' | 'bulk' | 'plan'>('plan');
   plan = signal<any>(null); pBusy = signal(''); private pIn: Record<string, string> = {};
   bClass = ''; bMode = 'percent'; bVal = 0; bWhy = ''; bConfirm = signal(false); bBusy = signal(false); bResult = signal<any>(null); dd = signal<any>(null); dq = ''; dclass = ''; private td: any;
@@ -212,10 +216,10 @@ export class FeesComponent implements OnInit {
     const r = this.hs(); if (!r) return;
     this.api.put('/fees/hostel/' + r.studentId, { fee: Number(this.hAmt) || 0, room: this.hRoom }).subscribe({ next: () => { this.toast.show(Number(this.hAmt) ? 'Hostel fee saved' : 'Hostel fee removed'); this.hs.set(null); this.load(); }, error: e => this.toast.show(errText(e), 6000) });
   }
-  d = signal<any>(null); classes = signal<any[]>([]); q = ''; classCode = ''; status = 'due'; private t: any;
+  d = signal<any>(null); classes = signal<any[]>([]); q = ''; classCode = ''; status = 'all'; private t: any;
   ngOnInit() { this.api.get<any[]>('/school/classes').subscribe(c => this.classes.set(c)); this.load(); this.loadD(); this.loadPlan(); }
   setCount = (cs: any[]) => cs.filter(c => c.fee > 0).length;
-  expected = (cs: any[]) => cs.reduce((a, c) => a + (c.fee || 0) * (c.students || 0), 0);
+  expected = (cs: any[]) => cs.reduce((a, c) => a + ((c.fee || 0) + (c.booksFee || 0)) * (c.students || 0), 0);
   go(t: 'reg' | 'disc' | 'bulk' | 'plan') { this.tab.set(t); this.ed.set(null); this.bResult.set(null); this.bConfirm.set(false); if (t === 'disc') this.loadD(); else if (t === 'reg') this.load(); else if (t === 'plan') this.loadPlan(); }
   typedD() { clearTimeout(this.td); this.td = setTimeout(() => this.loadD(), 250); }
   loadD() { this.api.get('/fees/discounts', { q: this.dq, classCode: this.dclass }).subscribe(r => this.dd.set(r)); }
@@ -252,7 +256,7 @@ export class FeesComponent implements OnInit {
     const fee = this.feeOf('c' + c.code, c.fee);
     if (!(fee >= 0) || !c.code) { this.toast.show('Enter the yearly fee for ' + c.code); return; }
     this.pBusy.set('c' + c.code);
-    this.api.put<any>('/fees/class/' + c.code, { fee }).subscribe({
+    this.api.put<any>('/fees/class/' + c.code, { fee, booksFee: this.feeOf('k' + c.code, c.booksFee || 0) }).subscribe({
       next: r => { this.pBusy.set(''); this.toast.show('Fee for ' + r.classCode + ' set. ' + r.updated + ' students updated' + (r.skipped ? ', ' + r.skipped + ' skipped' : '')); this.loadPlan(); },
       error: e => { this.pBusy.set(''); this.toast.show(errText(e)); },
     });
