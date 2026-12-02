@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Api, errText } from '../../core/api.service';
 import { Toast } from '../../core/toast.service';
-import { ClassPipe, InrPipe } from '../../core/format';
+import { ClassPipe, InrPipe, sortByClass } from '../../core/format';
 import { copyText } from '../../core/clipboard';
 
 @Component({
@@ -56,7 +56,7 @@ export class StudentsComponent implements OnInit {
     this.load();
   }
   typed() { clearTimeout(this.t); this.t = setTimeout(() => this.load(), 250); }
-  load() { this.api.get<any[]>('/school/students', { q: this.q, classCode: this.classCode, status: this.status }).subscribe(r => this.rows.set(r)); }
+  load() { this.api.get<any[]>('/school/students', { q: this.q, classCode: this.classCode, status: this.status }).subscribe(r => this.rows.set(sortByClass<any>(r))); }
   open() { if (this.showForm()) { this.showForm.set(false); return; } this.editId.set(null); this.f = { name: '', classCode: this.classCode || this.classes()[0]?.code || '8A', parentName: '', phone: '+91 ', login: '', feeTotal: 0, feePaid: 0 }; this.link.set(''); this.error.set(''); this.showForm.set(true); }
   edit(s: any) { this.editId.set(s.id); this.f = { name: s.name, classCode: s.classCode, parentName: s.parentName, phone: s.phone, feeTotal: s.feeTotal, feePaid: s.feePaid }; this.error.set(''); this.showForm.set(true); window.scrollTo(0, 0); }
   save() {

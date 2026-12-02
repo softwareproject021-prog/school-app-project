@@ -17,6 +17,7 @@ const LABEL: Record<string, string> = { TODO: 'Not started', DOING: 'In progress
     .slh,.slr{display:grid;grid-template-columns:minmax(110px,170px) 1fr 120px;gap:14px;align-items:center;padding:11px 14px}
     .slh{background:var(--sunk);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
     .slr{border:0;border-top:1px solid var(--line);background:var(--surface);color:inherit;font:inherit;text-align:left;cursor:pointer;width:100%}.slr:hover,.slr:focus-visible{background:var(--sunk);outline:none}
+    .slr{border-left:5px solid transparent}.slh{padding-left:19px}.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:9px;vertical-align:baseline}.dot.big{width:14px;height:14px;margin-right:10px}
     .sn{font-weight:700}.sb{display:flex;align-items:center;gap:10px}.sb .pb{flex:1;margin:0}.sb b{min-width:42px;text-align:right}
     @media (max-width:640px){.slh{display:none}.slr{grid-template-columns:1fr auto;grid-template-areas:"n s" "b b"}.slr .sn{grid-area:n}.slr .pill{grid-area:s;justify-self:end}.slr .sb{grid-area:b}}
     .sh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -43,9 +44,9 @@ const LABEL: Record<string, string> = { TODO: 'Not started', DOING: 'In progress
         @if (rows().length) {
           <div class="sl" role="list"><div class="slh"><span>Subject</span><span>Progress</span><span>Status</span></div>
             @for (g of groups(); track g.subject) {
-              <button type="button" class="slr" role="listitem" (click)="open.set(g.subject)" [attr.aria-label]="g.subject + ', ' + g.pct + ' percent, ' + g.status + '. Open'">
-                <b class="sn">{{ g.subject }}</b>
-                <span class="sb"><span class="pb" aria-hidden="true"><i [style.width.%]="g.pct" [class.full]="g.pct === 100"></i></span><b class="mono">{{ g.pct }}%</b></span>
+              <button type="button" class="slr" role="listitem" [style.border-left-color]="col(g.subject)" (click)="open.set(g.subject)" [attr.aria-label]="g.subject + ', ' + g.pct + ' percent, ' + g.status + '. Open'">
+                <b class="sn"><i class="dot" [style.background]="col(g.subject)"></i>{{ g.subject }}</b>
+                <span class="sb"><span class="pb" aria-hidden="true"><i [style.width.%]="g.pct" [style.background]="col(g.subject)"></i></span><b class="mono">{{ g.pct }}%</b></span>
                 <span class="pill" [class.good]="g.status === 'Completed'" [class.warn]="g.status === 'In progress'">{{ g.status }}</span>
               </button> }
           </div> }
@@ -55,9 +56,9 @@ const LABEL: Record<string, string> = { TODO: 'Not started', DOING: 'In progress
     } @else {
       @for (g of groups(); track g.subject) {
         <section class="panel">
-          <div class="sh"><button class="btn sm" type="button" (click)="open.set('')">← All subjects</button><span class="pill" [class.good]="g.status === 'Completed'" [class.warn]="g.status === 'In progress'">{{ g.status }}</span></div>
-          <h2 style="margin:10px 0 2px">{{ g.subject }}</h2><p class="muted" style="margin:0">Class {{ classCode | cls }} · {{ g.done }} of {{ g.items.length }} topics completed</p>
-          <div class="sb" style="margin:10px 0 6px"><span class="pb big" role="img" [attr.aria-label]="g.subject + ' ' + g.pct + ' percent completed'"><i [style.width.%]="g.pct"></i></span><b class="mono">{{ g.pct }}%</b></div>
+          <div class="sh"><button class="btn sm pri" type="button" (click)="open.set('')">← All subjects</button><span class="pill" [class.good]="g.status === 'Completed'" [class.warn]="g.status === 'In progress'">{{ g.status }}</span></div>
+          <h2 style="margin:10px 0 2px"><i class="dot big" [style.background]="col(g.subject)"></i>{{ g.subject }}</h2><p class="muted" style="margin:0">Class {{ classCode | cls }} · {{ g.done }} of {{ g.items.length }} topics completed</p>
+          <div class="sb" style="margin:10px 0 6px"><span class="pb big" role="img" [attr.aria-label]="g.subject + ' ' + g.pct + ' percent completed'"><i [style.width.%]="g.pct" [style.background]="col(g.subject)"></i></span><b class="mono">{{ g.pct }}%</b></div>
           @for (t of g.items; track t.id) {
             <div class="tp"><div class="t"><b>{{ t.title }}</b><span>{{ t.updatedBy ? 'Updated by ' + t.updatedBy : '' }}</span></div>
               @if (staff) {
@@ -66,7 +67,7 @@ const LABEL: Record<string, string> = { TODO: 'Not started', DOING: 'In progress
               } @else { <span class="pill" [class.good]="t.status === 'DONE'" [class.warn]="t.status === 'DOING'">{{ label(t.status) }}</span> }
             </div> }
         </section>
-      } @empty { <section class="panel"><button class="btn sm" type="button" (click)="open.set('')">← All subjects</button><div class="empty">That subject has no topics any more.</div></section> }
+      } @empty { <section class="panel"><button class="btn sm pri" type="button" (click)="open.set('')">← All subjects</button><div class="empty">That subject has no topics any more.</div></section> }
       @if (staff && classCode) { <ng-container *ngTemplateOutlet="addForm"/> }
     }
     <ng-template #addForm>
@@ -88,6 +89,8 @@ export class SyllabusComponent implements OnInit {
   f = { subject: '', title: '' };
   subjects = computed(() => [...new Set(this.rows().map(r => r.subject))]);
   subjectOptions = computed(() => [...new Set([...this.subjects(), ...SUBJECTS])]);
+  /** Every subject uses the same green, so the whole page reads as one calm colour. */
+  col(_subject: string): string { return '#16a34a'; }
   private statusOf = (s: string) => { const it = this.rows().filter(r => r.subject === s); return it.length && it.every(r => r.status === 'DONE') ? 'Completed' : it.some(r => r.status !== 'TODO') ? 'In progress' : 'Not started'; };
   subjDone = computed(() => this.subjects().filter(s => this.statusOf(s) === 'Completed').length);
   pct = computed(() => this.subjects().length ? Math.round(this.subjDone() * 100 / this.subjects().length) : 0);

@@ -17,7 +17,9 @@ import { AbsencePieComponent, PieSlice } from '../../core/absence-pie.component'
     .band .sep{width:1px;height:26px;background:rgba(255,255,255,.35)}.band b{font-weight:800}.band .yl{color:#ffd23f;font-weight:800;margin-left:4px}
     .band .sp{flex:1}.band a.bell{position:relative;color:#fff;text-decoration:none;font-size:18px;line-height:1}.band .bc{position:absolute;top:-7px;right:-9px;background:#e11d48;color:#fff;border-radius:99px;font:700 10px var(--mono);min-width:16px;height:16px;display:grid;place-items:center;padding:0 4px}
     .band .today{opacity:.85;font-size:13px;font-weight:600}
-    .grid2.cols{align-items:start}
+    .att .big{font:800 26px var(--mono);color:#0b2a7a}.att .pb2{height:8px;border-radius:99px;background:var(--sunk);overflow:hidden;margin:8px 0 10px}.att .pb2 i{display:block;height:100%;background:var(--good);border-radius:99px}
+    .chips2{display:flex;flex-wrap:wrap;gap:6px}.chips2 .c{font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--sunk);color:var(--muted)}.chips2 .c b{font-family:var(--mono);color:var(--ink)}.chips2 .good{background:var(--good-soft);color:#15803d}.chips2 .bad{background:var(--bad-soft);color:#b91c1c}
+    .grid2.cols{align-items:stretch}.grid2.cols > .stack > .panel:last-child{flex:1}
     .cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px}
     .cc{position:relative;display:grid;justify-items:center;gap:1px;padding:10px 6px 8px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
     .cc svg{width:68px;height:68px}.cc .bg{fill:none;stroke:var(--sunk);stroke-width:3.6}.cc .fg{fill:none;stroke:#94a3b8;stroke-width:3.6;stroke-linecap:round}
@@ -106,17 +108,6 @@ import { AbsencePieComponent, PieSlice } from '../../core/absence-pie.component'
     }
     <div class="grid2 cols">
       <div class="stack">
-      <section class="panel"><div class="ph"><h2>Today's attendance</h2><a class="btn sm" routerLink="/attendance">Open</a></div>
-        <div class="ring">
-          <svg viewBox="0 0 42 42" role="img" [attr.aria-label]="'Attendance ' + d.attendancePct + ' percent'">
-            <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--line)" stroke-width="5"/>
-            <circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--good)" stroke-width="5" stroke-linecap="round" [attr.stroke-dasharray]="d.attendancePct + ' ' + (100 - d.attendancePct)" stroke-dashoffset="25"/>
-          </svg>
-          <div><div class="big">{{ d.attendancePct }}%</div><div class="legend">
-            <span><i class="dotk" style="background:var(--good)"></i>Present <b>{{ d.present }}</b></span><span><i class="dotk" style="background:var(--bad)"></i>Absent <b>{{ d.absent }}</b></span>
-            <span><i class="dotk" style="background:var(--line)"></i>Not submitted <b>{{ d.classesNotSubmitted }}</b> {{ d.classesNotSubmitted === 1 ? 'class' : 'classes' }}</span></div></div>
-        </div>
-      </section>
       <section class="panel"><div class="ph"><h2>Needs your attention</h2></div>
         <div class="todo">
           @if (d.classesNotSubmitted) { <a class="warn" routerLink="/attendance"><span>{{ d.classesNotSubmitted }} class(es) have not submitted attendance</span><b>Open →</b></a> }
@@ -126,6 +117,9 @@ import { AbsencePieComponent, PieSlice } from '../../core/absence-pie.component'
           @if (d.lowStockItems) { <a routerLink="/store"><span>Low-stock store items</span><b>{{ d.lowStockItems }}</b></a> }
           @if (!d.classesNotSubmitted && !d.pendingLeaves && !d.teachersOnLeave && !d.lowStockItems) { <div class="row ok"><span>Everything is on track today.</span><b>✓</b></div> }
         </div></section>
+      <section class="panel"><div class="ph"><h2>Coming up</h2><a class="btn sm" routerLink="/events">Events</a></div>
+        @if (d.upcomingEvents.length) { <div class="feed">@for (e of d.upcomingEvents; track e.title) { <div class="it"><span>{{ e.title }}</span><span class="mono muted">{{ e.date }}</span></div> }</div> }
+        @else { <div class="muted">No events coming up.</div> }</section>
       </div>
       <div class="stack">
       <section class="panel"><div class="ph"><h2>Fee collection</h2><span class="bar" style="margin:0"><button class="btn sm" type="button" (click)="toggleFees()" [attr.aria-pressed]="hideFees()">{{ hideFees() ? 'Show fees' : 'Hide fees' }}</button><a class="btn sm" routerLink="/fees">Fee register</a></span></div>
@@ -144,9 +138,6 @@ import { AbsencePieComponent, PieSlice } from '../../core/absence-pie.component'
           <div class="it"><span>{{ r.student }} <span class="muted">· {{ r.classCode | cls }} · {{ r.receiptNo }}{{ r.office ? ' · office' : '' }}</span></span><b class="mono">{{ hideFees() ? MASK : (r.amount | inr) }}</b></div> }</div> }
         @else { <div class="muted">No payments yet.</div> }
       </section>
-      <section class="panel"><div class="ph"><h2>Coming up</h2><a class="btn sm" routerLink="/events">Events</a></div>
-        @if (d.upcomingEvents.length) { <div class="feed">@for (e of d.upcomingEvents; track e.title) { <div class="it"><span>{{ e.title }}</span><span class="mono muted">{{ e.date }}</span></div> }</div> }
-        @else { <div class="muted">No events coming up.</div> }</section>
       </div>
     </div>
 
@@ -201,7 +192,9 @@ export class DashboardComponent implements OnInit {
   }
   private label(code: string) { return 'Class ' + code.replace(/^(\d+)(\w)$/, '$1-$2'); }
   studentSlices(): PieSlice[] { return this.st().attendance.classes.filter((c: any) => c.submitted && c.absentToday > 0).map((c: any) => ({ key: c.code, label: this.label(c.code), short: c.code, value: c.absentToday, color: this.colorOfClass(c.code) })); }
-  teacherSlices(): PieSlice[] { return this.st().teachers.teachers.filter((t: any) => t.onLeaveToday).map((t: any, i: number) => ({ key: String(t.id), label: t.name, value: 1, color: this.PAL[i % this.PAL.length] })); }
+  /** "Math - Narendra": the subject first, then the teacher. */
+  tname(t: any): string { return (t.subject ? t.subject + ' - ' : '') + t.name; }
+  teacherSlices(): PieSlice[] { return this.st().teachers.teachers.filter((t: any) => t.onLeaveToday).map((t: any, i: number) => ({ key: String(t.id), label: this.tname(t), value: 1, color: this.PAL[i % this.PAL.length] })); }
   openClass(code: string) {
     const c = this.st().attendance.classes.find((k: any) => k.code === code); if (!c) return;
     this.pop.set({ title: this.label(code) + ' · absent today', sub: c.absentToday + ' of ' + c.strength + ' students absent', color: this.colorOfClass(code), rows: c.absentNames.map((n: string) => ({ name: n, ini: this.ini(n) })) });
@@ -209,7 +202,7 @@ export class DashboardComponent implements OnInit {
   openTeacher(id: string) {
     const list = this.st().teachers.teachers.filter((t: any) => t.onLeaveToday); const i = list.findIndex((t: any) => String(t.id) === id); if (i < 0) return;
     const t = list[i];
-    this.pop.set({ title: t.name + ' · on leave today', sub: (t.subject || 'Teacher') + ' · ' + t.leaveDays + ' leave day(s) in the last ' + this.st().days + ' days', color: this.PAL[i % this.PAL.length], rows: [{ name: t.name, ini: this.ini(t.name), note: t.subject }] });
+    this.pop.set({ title: this.tname(t) + ' · on leave today', sub: (t.subject || 'Teacher') + ' · ' + t.leaveDays + ' leave day(s) in the last ' + this.st().days + ' days', color: this.PAL[i % this.PAL.length], rows: [{ name: t.name, ini: this.ini(t.name), note: t.subject }] });
   }
   @HostListener('document:keydown.escape') closePop() { this.pop.set(null); }
   ngOnInit() {
