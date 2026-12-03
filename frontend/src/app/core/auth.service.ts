@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
-import { Api } from './api.service';
+import { Api, clearApiCache } from './api.service';
 import { Observable, catchError, finalize, map, of, share, tap } from 'rxjs';
 
 export type Role = 'MAIN_ADMIN' | 'ORG_ADMIN' | 'TEACHER' | 'PARENT';
@@ -35,7 +35,7 @@ export class Auth {
       this.accessToken = r.token; this.set(r.user); this.viewing.set(null); this.write('vd.viewing', null);
     }));
   }
-  private set(u: User) { this.user.set(u); }
+  private set(u: User) { clearApiCache(); this.user.set(u); }
 
   /** Called once at start-up: restores the session from the refresh cookie, if there is one. */
   init(): Promise<void> {
@@ -62,11 +62,11 @@ export class Auth {
       default: return '/login';
     }
   }
-  viewAs(id: number, name: string, to = '/dashboard') { const v = { id, name }; this.viewing.set(v); this.write('vd.viewing', v); this.router.navigateByUrl(to); }
-  backToPlatform() { this.viewing.set(null); this.write('vd.viewing', null); this.router.navigateByUrl('/schools'); }
+  viewAs(id: number, name: string, to = '/dashboard') { clearApiCache(); const v = { id, name }; this.viewing.set(v); this.write('vd.viewing', v); this.router.navigateByUrl(to); }
+  backToPlatform() { clearApiCache(); this.viewing.set(null); this.write('vd.viewing', null); this.router.navigateByUrl('/schools'); }
   logout() {
     this.http.post('/api/auth/logout', {}, { withCredentials: true, headers: { 'X-Requested-With': 'campus1cloud' } }).pipe(catchError(() => of(null))).subscribe();
-    this.accessToken = null; this.user.set(null); this.viewing.set(null);
+    clearApiCache(); this.accessToken = null; this.user.set(null); this.viewing.set(null);
     this.write('vd.viewing', null);
     try { localStorage.removeItem('vd.token'); localStorage.removeItem('vd.user'); } catch { /* storage blocked */ }
     this.router.navigateByUrl('/login');
