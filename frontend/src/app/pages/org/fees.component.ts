@@ -217,7 +217,7 @@ export class FeesComponent implements OnInit {
     this.api.put('/fees/hostel/' + r.studentId, { fee: Number(this.hAmt) || 0, room: this.hRoom }).subscribe({ next: () => { this.toast.show(Number(this.hAmt) ? 'Hostel fee saved' : 'Hostel fee removed'); this.hs.set(null); this.load(); }, error: e => this.toast.show(errText(e), 6000) });
   }
   d = signal<any>(null); classes = signal<any[]>([]); q = ''; classCode = ''; status = 'all'; private t: any;
-  ngOnInit() { this.api.get<any[]>('/school/classes').subscribe(c => this.classes.set(c)); this.load(); this.loadD(); this.loadPlan(); }
+  ngOnInit() { this.api.get<any[]>('/school/classes').subscribe(c => this.classes.set(c)); this.load(); this.loadD(); }
   setCount = (cs: any[]) => cs.filter(c => c.fee > 0).length;
   expected = (cs: any[]) => cs.reduce((a, c) => a + ((c.fee || 0) + (c.booksFee || 0)) * (c.students || 0), 0);
   go(t: 'reg' | 'disc' | 'bulk' | 'plan') { this.tab.set(t); this.ed.set(null); this.bResult.set(null); this.bConfirm.set(false); if (t === 'disc') this.loadD(); else if (t === 'reg') this.load(); else if (t === 'plan') this.loadPlan(); }

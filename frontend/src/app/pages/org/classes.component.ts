@@ -112,7 +112,7 @@ export class ClassesComponent implements OnInit {
       error: e => this.error.set(errText(e)) });
   }
   ngOnInit() { this.load(); this.api.get<any[]>('/school/teachers').subscribe(t => this.teachers.set(t)); }
-  load() { this.api.get('/school/dashboard').subscribe(d => this.rows.set(d.classes)); this.api.get<any[]>('/school/classes').subscribe(c => this.rooms.set(c)); }
+  load() { this.api.get<any[]>('/school/class-today').subscribe(d => this.rows.set(d)); this.api.get<any[]>('/school/classes').subscribe(c => this.rooms.set(c)); }
   setSection(v: string) { this.f.section = (v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 2); }
   sectionOk() { return /^[A-Z0-9]{1,2}$/.test((this.f.section || '').trim().toUpperCase()); }
   nextSection() {

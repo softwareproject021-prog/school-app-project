@@ -1,8 +1,6 @@
 import { Component, HostListener, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { forkJoin, of } from 'rxjs';
 import { Alerts } from '../../core/alerts';
-import { catchError } from 'rxjs/operators';
 import { Api, errText } from '../../core/api.service';
 import { Auth } from '../../core/auth.service';
 import { InrPipe, ClassPipe } from '../../core/format';
@@ -207,12 +205,8 @@ export class DashboardComponent implements OnInit {
   @HostListener('document:keydown.escape') closePop() { this.pop.set(null); }
   ngOnInit() {
     this.api.get<any[]>('/exam-schedule').subscribe({ next: r => this.exams.set(r), error: () => {} });
-    this.api.get<any[]>('/school/classes').subscribe({ next: cs => {
-      if (!cs.length) { this.sylLoaded.set(true); return; }
-      forkJoin(cs.map(c => this.api.get<any[]>('/syllabus', { classCode: c.code }).pipe(catchError(() => of([]))))).subscribe(all => {
-        this.sylRows.set(cs.map((c, i) => { const rows = all[i] as any[], subs = [...new Set(rows.map(r => r.subject))], done = subs.filter(x => rows.filter(r => r.subject === x).every(r => r.status === 'DONE')).length; return { code: c.code, done, total: subs.length, pct: subs.length ? Math.round(done * 100 / subs.length) : 0 }; }));
-        this.sylLoaded.set(true); }); }, error: () => this.sylLoaded.set(true) });
+    this.api.get<{ code: string; done: number; total: number; pct: number }[]>('/syllabus/summary').subscribe({ next: rows => { this.sylRows.set(rows); this.sylLoaded.set(true); }, error: () => this.sylLoaded.set(true) });
     this.api.get('/school/dashboard').subscribe({ next: r => this.d.set(r), error: e => this.error.set(errText(e)) });
-    this.api.get('/stats/school', { days: 30 }).subscribe({ next: r => this.st.set(r), error: () => this.st.set(null) });
+    this.api.get('/stats/school/today', { days: 30 }).subscribe({ next: r => this.st.set(r), error: () => this.st.set(null) });
   }
 }
