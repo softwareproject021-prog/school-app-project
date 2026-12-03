@@ -46,10 +46,49 @@ import { ClassPipe } from '../../core/format';
             @if (confirmRemove() === c.code) { <button class="btn sm danger" (click)="remove(c.code)">Confirm remove</button> <button class="btn sm" (click)="confirmRemove.set(null)">Cancel</button> }
             @else { <button class="btn sm" (click)="confirmRemove.set(c.code)">Remove</button> } }</td></tr> }
   </tbody></table></div></section> }
+  @if (step() > 0) {
+    <div class="cfm-bg" (click)="closeFlow()"><div class="cfm" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <button class="cfm-x" type="button" (click)="closeFlow()" aria-label="Close">×</button>
+      @if (step() === 1) {
+        <div class="cfm-ok">✓</div><h2>Class {{ newCode() | cls }} created successfully!</h2><p class="muted">What would you like to do next?</p>
+        <button class="btn pri cfm-w" (click)="openFee()">₹ Set Fee Structure</button>
+        <button class="btn cfm-w" (click)="addStudents()">Add Students</button>
+        <button class="btn cfm-w" (click)="another()">+ Add Another Class</button>
+        <button class="cfm-skip" type="button" (click)="closeFlow()">Skip and do later</button>
+      } @else {
+        <h2>Set Fee for Class {{ newCode() | cls }}</h2><p class="muted">Configure the fee details for this class</p>
+        <form (ngSubmit)="saveFee()" class="cfm-f">
+          <label>Fee Template<select name="tpl" [ngModel]="tpl" (ngModelChange)="applyTpl($event)"><option value="">-- Select Fee Template --</option>@for (c of templates(); track c.code) { <option [value]="c.code">Same as Class {{ c.code | cls }} (₹{{ c.fee }})</option> }</select></label>
+          <label>Academic Year *<select name="ay" [(ngModel)]="cf.year">@for (y of years; track y) { <option [value]="y">{{ y }}</option> }</select></label>
+          <label>Admission Fee (₹)<input type="number" min="0" name="adm" [(ngModel)]="cf.admission" placeholder="0"></label>
+          <label>Tuition Fee (₹) *<input type="number" min="0" name="tui" [(ngModel)]="cf.tuition" placeholder="0" required></label>
+          <label>Other Fee (₹)<input type="number" min="0" name="oth" [(ngModel)]="cf.other" placeholder="0"></label>
+          <p class="cfm-note">You can also configure detailed fee categories later from the Fees section.</p>
+          @if (error()) { <div class="err">{{ error() }}</div> }
+          <div class="cfm-btns"><button class="btn" type="button" (click)="step.set(1)">Back</button><button class="btn pri" type="submit" [disabled]="!feeOk()">Save &amp; Continue</button></div>
+        </form> }
+    </div></div> }
   </div>`,
+  styles: [`.cfm-bg{position:fixed;inset:0;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;z-index:300;padding:16px}.cfm{position:relative;background:var(--card,#fff);color:inherit;border-radius:14px;padding:26px;width:100%;max-width:420px;max-height:92vh;overflow:auto;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3)}.cfm h2{margin:6px 0 4px;font-size:19px}.cfm-x{position:absolute;top:8px;right:12px;border:0;background:none;font-size:24px;cursor:pointer;color:inherit}.cfm-ok{width:52px;height:52px;border-radius:50%;background:#16a34a;color:#fff;font-size:28px;display:flex;align-items:center;justify-content:center;margin:0 auto 8px}.cfm-w{display:block;width:100%;margin-top:10px}.cfm-skip{border:0;background:none;color:#2563eb;margin-top:14px;cursor:pointer;text-decoration:underline}.cfm-f{text-align:left;display:grid;gap:10px;margin-top:14px}.cfm-f label{display:grid;gap:4px;font-size:13px}.cfm-note{background:#eff6ff;color:#1e40af;border-radius:8px;padding:8px 10px;font-size:12px;margin:0}.cfm-btns{display:flex;justify-content:space-between;gap:10px}.cfm-btns .btn{flex:1}`],
 })
 export class ClassesComponent implements OnInit {
   private api = inject(Api); private router = inject(Router); private toast = inject(Toast);
+  step = signal(0); newCode = signal(''); tpl = '';
+  cf: any = { year: '', admission: null, tuition: null, other: null };
+  years = (() => { const n = new Date(), y = n.getMonth() >= 3 ? n.getFullYear() : n.getFullYear() - 1; return [y, y + 1].map(a => a + '-' + (a + 1)); })();
+  templates = () => this.rooms().filter(c => c.fee > 0 && c.code !== this.newCode());
+  feeOk = () => +this.cf.tuition > 0 && +this.cf.admission >= 0 && +this.cf.other >= 0 && +(this.cf.admission || 0) >= 0;
+  openFee() { this.error.set(''); this.tpl = ''; this.cf = { year: this.years[0], admission: null, tuition: null, other: null }; this.step.set(2); }
+  applyTpl(code: string) { this.tpl = code; const c = this.rooms().find(r => r.code === code); if (!c) return; this.cf.tuition = c.tuitionFee || c.fee; this.cf.admission = c.admissionFee || null; this.cf.other = c.otherFee || null; }
+  saveFee() {
+    this.error.set(''); const t = +this.cf.tuition || 0, a = +this.cf.admission || 0, o = +this.cf.other || 0;
+    const code = this.newCode();
+    this.api.put('/fees/class/' + code, { fee: t + a + o, tuitionFee: t, admissionFee: a, otherFee: o, academicYear: this.cf.year.slice(0, 5) + this.cf.year.slice(7) }).subscribe({
+      next: () => { this.toast.show('Fee saved for class ' + code); this.load(); this.addStudents(); }, error: e => this.error.set(errText(e)) });
+  }
+  closeFlow() { this.step.set(0); this.error.set(''); }
+  addStudents() { const c = this.newCode(); this.step.set(0); this.go('/students', c); }
+  another() { this.step.set(0); this.showForm.set(true); window.scrollTo(0, 0); }
   rows = signal<any[]>([]); rooms = signal<any[]>([]); teachers = signal<any[]>([]); showForm = signal(false); error = signal('');
   editCode = signal<string | null>(null); confirmRemove = signal<string | null>(null);
   ef: any = { room: '', classTeacherId: null, onlineLink: '', onlineTime: '' };
@@ -85,7 +124,7 @@ export class ClassesComponent implements OnInit {
     this.error.set('');
     if (!this.sectionOk()) { this.error.set('Section must be 1 or 2 letters or numbers, for example A.'); return; }
     this.f.section = this.f.section.trim().toUpperCase();
-    this.api.post('/school/classes', this.f).subscribe({ next: () => { this.toast.show('Class ' + this.f.grade + this.f.section.toUpperCase() + ' added'); this.f = { ...this.f, room: '', classTeacherId: null }; this.load(); setTimeout(() => this.f.section = this.nextSection(), 400); }, error: e => this.error.set(errText(e)) });
+    this.api.post('/school/classes', this.f).subscribe({ next: () => { const code = this.f.grade + this.f.section.toUpperCase(); this.toast.show('Class ' + code + ' added'); this.newCode.set(code); this.showForm.set(false); this.step.set(1); this.f = { ...this.f, room: '', classTeacherId: null }; this.load(); setTimeout(() => this.f.section = this.nextSection(), 400); }, error: e => this.error.set(errText(e)) });
   }
   remove(code: string) { this.api.delete('/school/classes/' + code).subscribe({ next: () => { this.toast.show('Class removed'); this.confirmRemove.set(null); this.load(); }, error: e => { this.confirmRemove.set(null); this.toast.show(errText(e), 6000); } }); }
   go(path: string, code: string) { this.router.navigate([path], { queryParams: { classCode: code } }); }
