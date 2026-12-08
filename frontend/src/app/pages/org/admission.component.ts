@@ -41,7 +41,7 @@ import { ClassPipe, InrPipe } from '../../core/format';
       <section class="panel"><div class="ph"><h2>Fees</h2></div>
         <div class="form">
           <label>Tuition fee for the year (₹)<input name="tuition" type="number" min="0" [(ngModel)]="f.tuitionFee"></label>
-          <label>Transport<select name="bus" [(ngModel)]="f.busRouteId"><option [ngValue]="null">No school bus</option>@for (b of buses(); track b.id) { <option [ngValue]="b.id">{{ b.code }} · {{ b.name }} ({{ b.fee | inr }})</option> }</select></label>
+          <label>Transport<select name="bus" [(ngModel)]="f.busRouteId"><option [ngValue]="null">{{ classBus() ? 'Class van/bus fee (' + (classBus() | inr) + ')' : 'No school bus' }}</option>@for (b of buses(); track b.id) { <option [ngValue]="b.id">{{ b.code }} · {{ b.name }} ({{ b.fee | inr }})</option> }</select></label>
           <label>Hostel boarder?<select name="boarder" [(ngModel)]="f.boarder"><option [ngValue]="false">No, day scholar</option><option [ngValue]="true">Yes, stays in the hostel</option></select></label>
           @if (f.boarder) { <label>Hostel fee for the year (₹)<input name="hostelFee" type="number" min="0" [(ngModel)]="f.hostelFee"></label>
             <label>Hostel room (optional)<input name="hostelRoom" [(ngModel)]="f.hostelRoom" maxlength="40" placeholder="e.g. B-12"></label> }
@@ -71,8 +71,9 @@ export class AdmissionComponent implements OnInit {
   transport = () => this.busFee();
   blank() { return { name: '', classCode: '', dob: '', gender: '', parentName: '', phone: '', address: '', tuitionFee: 0, busRouteId: null, discount: 0, discountReason: '', initialPayment: 0, receiptNo: '', paymentMode: 'CASH', boarder: false, hostelFee: 0, hostelRoom: '' }; }
   ngOnInit() { this.api.get<any>('/fees/structure').subscribe(s => { this.classes.set(s.classes); this.buses.set(s.buses ?? []); }); }
-  pickClass() { const c = this.classes().find(x => x.code === this.f.classCode); this.f.tuitionFee = c?.fee || 0; }
-  busFee() { return this.buses().find(b => b.id === this.f.busRouteId)?.fee || 0; }
+  pickClass() { const c = this.classes().find(x => x.code === this.f.classCode); this.f.tuitionFee = c?.fee || 0; this.f.boarder = !!c?.hostelFee; this.f.hostelFee = c?.hostelFee || 0; }
+  classBus() { return this.classes().find(x => x.code === this.f.classCode)?.busFee || 0; }
+  busFee() { return this.f.busRouteId == null ? this.classBus() : this.buses().find(b => b.id === this.f.busRouteId)?.fee || 0; }
   total() { return Math.max(0, (Number(this.f.tuitionFee) || 0) + this.busFee() + this.hostel() - (Number(this.f.discount) || 0)); }
   hostel() { return this.f.boarder ? Number(this.f.hostelFee) || 0 : 0; }
   again() { this.done.set(null); this.f = this.blank(); }
