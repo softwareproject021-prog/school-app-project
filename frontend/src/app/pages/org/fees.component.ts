@@ -5,9 +5,10 @@ import { Api, errText } from '../../core/api.service';
 import { Toast } from '../../core/toast.service';
 import { Auth } from '../../core/auth.service';
 import { ClassPipe, InrPipe, sortByClass } from '../../core/format';
+import { ClassFeeDialogComponent } from './class-fee-dialog.component';
 
 @Component({
-  selector: 'app-fees', standalone: true, imports: [FormsModule, DecimalPipe, ClassPipe, InrPipe],
+  selector: 'app-fees', standalone: true, imports: [FormsModule, DecimalPipe, ClassPipe, InrPipe, ClassFeeDialogComponent],
   template: `
   <div class="head"><div><h1>Fees: Academic year 2026–27</h1><p class="sub">Set the class-wise fee structure and books fee, then collect payments.</p></div><button class="btn acc" (click)="remind()">Send reminders to filtered list</button></div>
   <div class="stack">
@@ -110,18 +111,18 @@ import { ClassPipe, InrPipe, sortByClass } from '../../core/format';
         @if (bResult(); as br) { <div class="note" style="margin-top:10px">Done. {{ br.applied }} students updated, {{ br.unchanged }} already had this discount, {{ br.skipped }} skipped (of {{ br.students }}).</div> }
       </section> }
     @if (tab()==='plan') {
-      <section class="panel"><div class="ph"><h2>Fee for each class</h2></div>
-        <div class="note" style="margin-bottom:10px"><b>Step 1.</b> Set the yearly fee and the books fee of a class and they are applied to every student in it. Parents see their child's class fee on their Fees page.
+      <section class="panel"><div class="ph"><h2>Fee structure (class-wise)</h2></div>
+        <div class="note" style="margin-bottom:10px">Each class has one fee structure: admission, school, books, tuition, hostel and van/bus fee. Tap the <b>✎</b> pencil to change it; saving gives the new structure to every student of the class. Parents see it on their Fees page.
           A student is skipped if the new fee is less than their discount or what they have already paid.</div>
         @if (plan(); as pl) {
-          <div class="kpis"><div class="kpi"><div class="l">Classes with a fee set</div><div class="v">{{ setCount(pl.classes) }} of {{ pl.classes.length }}</div></div><div class="kpi good"><div class="l">Expected class + books fees (before bus, hostel, discount)</div><div class="v">{{ expected(pl.classes) | inr }}</div></div></div>
-          <div class="tw"><table><thead><tr><th>Class</th><th class="n">Students</th><th class="n">Yearly fee per student (Rs)</th><th class="n">Books fee per student (Rs)</th><th class="n">Expected from class</th><th></th></tr></thead><tbody>
-            @for (c of pl.classes; track c.code) {
-              <tr><td><b>{{ c.code | cls }}</b></td><td class="n">{{ c.students }}</td>
-                <td class="n"><input type="number" min="0" class="inl" [value]="c.fee || ''" (input)="setIn('c' + c.code, $any($event.target).value)" [attr.aria-label]="'Yearly fee for class ' + c.code" placeholder="not set"></td>
-                <td class="n"><input type="number" min="0" class="inl" [value]="c.booksFee || ''" (input)="setIn('k' + c.code, $any($event.target).value)" [attr.aria-label]="'Books fee for class ' + c.code" placeholder="not set"></td>
-                <td class="n">{{ (c.fee || c.booksFee) ? (((c.fee || 0) + (c.booksFee || 0)) * c.students | inr) : '—' }}</td>
-                <td><button class="btn sm pri" [disabled]="pBusy() === 'c' + c.code" (click)="saveClassFee(c)">Save</button></td></tr> }
+          <div class="kpis"><div class="kpi"><div class="l">Classes with a fee structure</div><div class="v">{{ setCount(pl.classes) }} of {{ pl.classes.length }}</div></div><div class="kpi good"><div class="l">Expected from all students (before discount)</div><div class="v">{{ expected(pl.classes) | inr }}</div></div></div>
+          <div class="tw"><table><thead><tr><th class="sn">S.No</th><th>Class</th><th class="n">Students</th><th class="n">Admission</th><th class="n">School</th><th class="n">Books</th><th class="n">Tuition</th><th class="n">Hostel</th><th class="n">Van / Bus</th><th class="n">Total annual fee</th><th></th></tr></thead><tbody>
+            @for (c of pl.classes; track c.code; let i = $index) {
+              <tr><td class="sn">{{ i + 1 }}</td><td><b>{{ c.code | cls }}</b></td><td class="n">{{ c.students }}</td>
+                <td class="n">{{ c.admissionFee ? (c.admissionFee | inr) : '—' }}</td><td class="n">{{ c.schoolFee ? (c.schoolFee | inr) : '—' }}</td><td class="n">{{ c.booksFee ? (c.booksFee | inr) : '—' }}</td>
+                <td class="n">{{ tuitionOf(c) ? (tuitionOf(c) | inr) : '—' }}</td><td class="n">{{ c.hostelFee ? (c.hostelFee | inr) : '—' }}</td><td class="n">{{ c.busFee ? (c.busFee | inr) : '—' }}</td>
+                <td class="n"><b>{{ totalOf(c) ? (totalOf(c) | inr) : 'Not set' }}</b></td>
+                <td><button class="btn sm" (click)="feeFor.set(c.code)" [attr.aria-label]="'Edit fee structure of class ' + c.code" title="Edit fee structure">✎</button></td></tr> }
           </tbody></table></div> } @else { <div class="empty">Loading…</div> }
       </section>
       @if (plan()?.buses?.length) {
@@ -135,6 +136,7 @@ import { ClassPipe, InrPipe, sortByClass } from '../../core/format';
           </tbody></table></div></section> }
     }
   </div>
+  @if (feeFor(); as code) { <app-class-fee-dialog [code]="code" [classes]="plan()?.classes ?? []" (saved)="feeSaved($event)" (closed)="feeFor.set(null)" /> }
   @if (rc(); as r) {
     <div class="ov" (click)="closeReceipt()"><div class="dlg" role="dialog" aria-modal="true" [attr.aria-label]="'Receive payment from ' + r.name" (click)="$event.stopPropagation()">
       <header><div class="ico" aria-hidden="true">₹</div><div><h2>Receive payment</h2><p>{{ r.name }} · Class {{ r.classCode | cls }}</p></div><button class="x" type="button" (click)="closeReceipt()" aria-label="Close">✕</button></header>
@@ -217,9 +219,14 @@ export class FeesComponent implements OnInit {
     this.api.put('/fees/hostel/' + r.studentId, { fee: Number(this.hAmt) || 0, room: this.hRoom }).subscribe({ next: () => { this.toast.show(Number(this.hAmt) ? 'Hostel fee saved' : 'Hostel fee removed'); this.hs.set(null); this.load(); }, error: e => this.toast.show(errText(e), 6000) });
   }
   d = signal<any>(null); classes = signal<any[]>([]); q = ''; classCode = ''; status = 'all'; private t: any;
-  ngOnInit() { this.api.get<any[]>('/school/classes').subscribe(c => this.classes.set(c)); this.load(); this.loadD(); }
-  setCount = (cs: any[]) => cs.filter(c => c.fee > 0).length;
-  expected = (cs: any[]) => cs.reduce((a, c) => a + ((c.fee || 0) + (c.booksFee || 0)) * (c.students || 0), 0);
+  ngOnInit() { this.api.get<any[]>('/school/classes').subscribe(c => this.classes.set(c)); this.loadPlan(); }
+  feeFor = signal<string | null>(null);
+  totalOf = (c: any) => (c.fee || 0) + (c.booksFee || 0) + (c.hostelFee || 0) + (c.busFee || 0);
+  /** Fees saved before the school fee existed keep their old class part as the tuition fee. */
+  tuitionOf = (c: any) => c.tuitionFee || (c.admissionFee || c.schoolFee || c.otherFee ? 0 : c.fee || 0);
+  setCount = (cs: any[]) => cs.filter(c => this.totalOf(c) > 0).length;
+  expected = (cs: any[]) => cs.reduce((a, c) => a + this.totalOf(c) * (c.students || 0), 0);
+  feeSaved(r: any) { this.toast.show('Fee structure saved for ' + r.classCode + ' · ' + r.updated + ' students updated' + (r.skipped ? ', ' + r.skipped + ' skipped' : '')); this.feeFor.set(null); this.loadPlan(); }
   go(t: 'reg' | 'disc' | 'bulk' | 'plan') { this.tab.set(t); this.ed.set(null); this.bResult.set(null); this.bConfirm.set(false); if (t === 'disc') this.loadD(); else if (t === 'reg') this.load(); else if (t === 'plan') this.loadPlan(); }
   typedD() { clearTimeout(this.td); this.td = setTimeout(() => this.loadD(), 250); }
   loadD() { this.api.get('/fees/discounts', { q: this.dq, classCode: this.dclass }).subscribe(r => this.dd.set(r)); }
