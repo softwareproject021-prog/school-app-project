@@ -5,10 +5,11 @@ import { Api, errText } from '../../core/api.service';
 import { Toast } from '../../core/toast.service';
 import { ClassPipe } from '../../core/format';
 import { copyText } from '../../core/clipboard';
+import { StudentProfileComponent } from '../org/student-profile.component';
 
 /** A teacher adds students of the classes they teach and invites their parents. */
 @Component({
-  selector: 'app-my-students', standalone: true, imports: [FormsModule, ClassPipe, RouterLink],
+  selector: 'app-my-students', standalone: true, imports: [FormsModule, ClassPipe, RouterLink, StudentProfileComponent],
   template: `
   <div class="head"><div><h1>My students</h1><p class="sub">Add a student and invite their parent to the app. You can add to the classes you teach.</p></div></div>
   <div class="stack">
@@ -27,20 +28,21 @@ import { copyText } from '../../core/clipboard';
         <div class="bar" style="margin:8px 0 0"><button class="btn sm" type="button" (click)="copy()">Copy link</button> <a class="btn sm" routerLink="/invites">See all my invites</a></div></div> }
     </section>
     <section class="panel"><div class="ph"><h2>Students in my classes</h2></div>
-      <div class="tw"><table><thead><tr><th>Class</th><th class="n">Roll</th><th>Name</th><th>Parent</th><th>Parent phone</th></tr></thead><tbody>
-        @for (s of students(); track s.id) { <tr><td>{{ s.classCode | cls }}</td><td class="n">{{ s.roll }}</td><td><b>{{ s.name }}</b></td><td>{{ s.parentName }}</td><td class="mono">{{ s.phone }}</td></tr> }
+      <div class="tw"><table><thead><tr><th>Class</th><th class="n">Roll</th><th>Name</th><th>Parent</th><th>Parent phone</th><th></th></tr></thead><tbody>
+        @for (s of students(); track s.id) { <tr><td>{{ s.classCode | cls }}</td><td class="n">{{ s.roll }}</td><td><b>{{ s.name }}</b></td><td>{{ s.parentName }}</td><td class="mono">{{ s.phone }}</td><td>@if (ctClasses().includes(s.classCode)) { <button class="btn sm" type="button" (click)="viewId.set(s.id)" [attr.aria-label]="'View ' + s.name">View</button> }</td></tr> }
       </tbody></table></div></section>
-  </div>`,
+  </div>
+  @if (viewId(); as vid) { <app-student-profile [id]="vid" [canEdit]="false" (closed)="viewId.set(null)" /> }`,
 })
 export class MyStudentsComponent implements OnInit {
   private api = inject(Api); private toast = inject(Toast);
-  classes = signal<string[]>([]); students = signal<any[]>([]); error = signal(''); link = signal(''); emailOn = signal(false);
+  classes = signal<string[]>([]); students = signal<any[]>([]); error = signal(''); link = signal(''); viewId = signal<number | null>(null); ctClasses = signal<string[]>([]); emailOn = signal(false);
   f: any = { name: '', classCode: '', parentName: '', phone: '+91 ', login: '' };
   ngOnInit() {
     this.api.get<any>('/portal/teacher').subscribe(d => {
       // Only the teacher's own classes: a class they merely cover as a substitute today is refused by the server.
       const mine = [...new Set<string>([...(d.ownClasses ?? d.myClasses ?? []), ...(d.classTeacherOf ?? []).map((c: any) => c.classCode)])].sort();
-      this.classes.set(mine); this.f.classCode = mine[0] ?? '';
+      this.ctClasses.set((d.classTeacherOf ?? []).map((c: any) => c.classCode)); this.classes.set(mine); this.f.classCode = mine[0] ?? '';
       this.api.get<any[]>('/school/students').subscribe(all => this.students.set(all.filter(s => mine.includes(s.classCode))));
     });
   }

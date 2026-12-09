@@ -2,13 +2,18 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Api, errText } from '../../core/api.service';
 import { ClassPipe, InrPipe } from '../../core/format';
+import { resizePhoto } from '../../core/photo';
+import { Toast } from '../../core/toast.service';
 
 @Component({
   selector: 'app-parent-home', standalone: true, imports: [RouterLink, ClassPipe, InrPipe],
+  styles: [`.kph{flex:none}.kimg{width:72px;height:72px;border-radius:16px;object-fit:cover;border:2px solid var(--line,#e2e8f0);display:block}`],
   template: `
   @if (d(); as d) {
-  <div class="head"><div class="kid"><div class="avatar">{{ d.name.charAt(0) }}</div><div><h1>{{ d.name }}</h1>
-    <p class="sub" style="margin:2px 0 0">Class {{ d.classCode | cls }} · Roll {{ d.roll }} · Class teacher {{ d.classTeacher }}</p></div></div></div>
+  <div class="head"><div class="kid"><div class="kph">@if (d.photo) { <img class="kimg" [src]="d.photo" [alt]="'Photo of ' + d.name"> } @else { <div class="avatar">{{ d.name.charAt(0) }}</div> }</div><div><h1>{{ d.name }}</h1>
+    <p class="sub" style="margin:2px 0 0">Class {{ d.classCode | cls }} · Roll {{ d.roll }} · Class teacher {{ d.classTeacher }}</p>
+    <p style="margin:6px 0 0"><label class="btn sm">{{ d.photo ? 'Change photo' : 'Add photo' }}<input type="file" accept="image/*" hidden (change)="pick($event)"></label>@if (d.photo) { <button class="btn sm" type="button" (click)="drop()" style="margin-left:6px">Remove</button> }</p>
+    @if (photoMsg()) { <p class="muted" style="margin:4px 0 0;font-size:13px">{{ photoMsg() }}</p> }</div></div></div>
   <div class="stack">
     <div class="kpis">
       <div class="kpi" [class.bad]="d.today==='ABSENT'" [class.good]="d.today==='PRESENT'"><div class="l">Today</div><div class="v" style="font-size:20px">{{ d.today === 'NOT_MARKED' ? 'Not taken yet' : d.today === 'ABSENT' ? 'Absent' : 'Present' }}</div></div>
@@ -29,8 +34,15 @@ import { ClassPipe, InrPipe } from '../../core/format';
   } @else if (error()) { <div class="err">{{ error() }}</div> } @else { <div class="empty"><span class="spin"></span> Loading…</div> }`,
 })
 export class ParentHomeComponent implements OnInit {
-  private api = inject(Api);
+  private api = inject(Api); private toast = inject(Toast);
+  photoMsg = signal('');
   d = signal<any>(null); error = signal(''); holiday = signal<any>(null);
+  /** The parent picks a photo of the child; it is shrunk here and saved, then the principal and the class teacher see it on the student profile. */
+  pick(ev: Event) {
+    const f = (ev.target as HTMLInputElement).files?.[0]; (ev.target as HTMLInputElement).value = ''; if (!f) return; this.photoMsg.set('');
+    resizePhoto(f).then(photo => this.api.put('/portal/parent/photo', { photo }).subscribe({ next: () => { this.d.update(x => ({ ...x, photo })); this.toast.show('Photo saved. The principal and class teacher can now see it.'); }, error: e => this.photoMsg.set(errText(e)) }), e => this.photoMsg.set(e.message));
+  }
+  drop() { this.api.delete('/portal/parent/photo').subscribe({ next: () => { this.d.update(x => ({ ...x, photo: null })); this.toast.show('Photo removed'); }, error: e => this.photoMsg.set(errText(e)) }); }
   avg = (d: any) => d.marks.length ? Math.round(d.marks.reduce((a: number, m: any) => a + m.marks, 0) / d.marks.length) : 0;
   ngOnInit() { this.api.get<any[]>('/holidays').subscribe({ next: r => this.holiday.set(r.find(h => h.status !== 'PAST') ?? null), error: () => {} }); this.api.get('/portal/parent').subscribe({ next: r => this.d.set(r), error: e => this.error.set(errText(e)) }); }
 }
