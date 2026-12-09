@@ -37,16 +37,27 @@ import { ClassFeeDialogComponent } from './class-fee-dialog.component';
         <div><button class="btn pri" type="submit">Save changes</button> <button class="btn" type="button" (click)="editCode.set(null)">Cancel</button></div></form>
       @if (error()) { <div class="err" style="margin-top:10px">{{ error() }}</div> }
     </section> }
-  <section class="panel"><div class="tw"><table><thead><tr><th>Class</th><th>Room</th><th>Class teacher</th><th>Online class</th><th class="n">Strength</th><th class="n">Present</th><th class="n">Absent</th><th>Attendance</th><th></th></tr></thead><tbody>
+  <section class="panel">
+    <div class="cl-sum"><span><b>{{ rows().length }}</b> classes</span><span><b>{{ totalStudents() }}</b> students</span><span>Attendance taken today in <b>{{ takenCount() }}</b> of {{ rows().length }} classes</span></div>
+    <div class="tw"><table class="cl-t"><thead><tr><th>Class</th><th>Room</th><th>Class teacher</th><th class="n">Students</th><th>Attendance today</th><th>Online class</th><th>Actions</th></tr></thead><tbody>
     @for (c of rows(); track c.code) {
-      <tr><td><b>{{ c.code | cls }}</b></td><td class="mono">{{ roomOf(c.code) }}</td><td>@if (teacherOf(c.code); as tn) { {{ tn }} } @else { <span class="muted">Not assigned</span> }</td>
-        <td>@if (online(c.code); as o) { <a class="btn sm acc" [href]="o.onlineLink" target="_blank" rel="noopener noreferrer">Join</a> @if (o.onlineTime) { <span class="muted"> {{ o.onlineTime }}</span> } } @else { <span class="muted">Not set</span> }</td><td class="n">{{ c.strength }}</td><td class="n">{{ c.submitted ? c.present : '–' }}</td><td class="n">{{ c.submitted ? c.absent : '–' }}</td>
-        <td><span class="pill" [class.good]="c.submitted" [class.warn]="!c.submitted">{{ c.submitted ? 'Submitted' : 'Pending' }}</span></td>
-        <td><button class="btn sm" (click)="go('/students', c.code)">Students</button> <button class="btn sm" (click)="go('/timetable', c.code)">Timetable</button> <button class="btn sm" (click)="openFee(c.code, true)" [attr.aria-label]="'Fee structure of class ' + c.code">₹ Fee structure</button> <button class="btn sm" (click)="edit(c.code)" [attr.aria-label]="'Edit class ' + c.code">Edit</button>
-          @if (c.strength === 0) {
-            @if (confirmRemove() === c.code) { <button class="btn sm danger" (click)="remove(c.code)">Confirm remove</button> <button class="btn sm" (click)="confirmRemove.set(null)">Cancel</button> }
-            @else { <button class="btn sm" (click)="confirmRemove.set(c.code)">Remove</button> } }</td></tr> }
+      <tr><td><b>{{ c.code | cls }}</b></td><td class="mono">{{ roomOf(c.code) || '—' }}</td><td>@if (teacherOf(c.code); as tn) { {{ tn }} } @else { <span class="muted">Not assigned</span> }</td>
+        <td class="n">{{ c.strength }}</td>
+        <td>@if (c.submitted) { <span class="pill good">Taken</span> <span class="muted cl-pa">{{ c.present }} present · {{ c.absent }} absent</span> } @else { <span class="pill warn">Not taken yet</span> }</td>
+        <td>@if (online(c.code); as o) { <a class="btn sm acc" [href]="o.onlineLink" target="_blank" rel="noopener noreferrer">Join</a> @if (o.onlineTime) { <span class="muted cl-pa"> {{ o.onlineTime }}</span> } } @else { <span class="muted">Not set</span> }</td>
+        <td><div class="cl-acts"><button class="btn sm" (click)="go('/students', c.code)" [attr.aria-label]="'Students of class ' + c.code">Students</button><button class="btn sm" (click)="go('/timetable', c.code)" [attr.aria-label]="'Timetable of class ' + c.code">Timetable</button><button class="btn sm" (click)="openFee(c.code, true)" [attr.aria-label]="'Fee structure of class ' + c.code">₹ Fees</button><button class="btn sm" (click)="edit(c.code)" [attr.aria-label]="'Edit class ' + c.code">Edit</button><button class="btn sm danger" (click)="askRemove(c)" [attr.aria-label]="'Remove class ' + c.code">Remove</button></div></td></tr> }
   </tbody></table></div></section> }
+  @if (removeAsk(); as r) {
+    <div class="cfm-bg" (click)="removeAsk.set(null)"><div class="cfm" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <button class="cfm-x" type="button" (click)="removeAsk.set(null)" aria-label="Close">×</button>
+      @if (r.strength === 0) {
+        <h2>Remove class {{ r.code | cls }}?</h2><p class="muted">This class has no students. Removing it also clears its timetable. This cannot be undone.</p>
+        <div class="cfm-row"><button class="btn" type="button" (click)="removeAsk.set(null)">Cancel</button><button class="btn danger" type="button" (click)="remove(r.code)">Yes, remove class</button></div>
+      } @else {
+        <h2>Class {{ r.code | cls }} has {{ r.strength }} {{ r.strength === 1 ? 'student' : 'students' }}</h2>
+        <p class="muted">A class can be removed only when it has no students, so no student is left without a class. Move the students to another class (Edit student), or remove them, then come back and remove this class.</p>
+        <div class="cfm-row"><button class="btn" type="button" (click)="removeAsk.set(null)">Close</button><button class="btn pri" type="button" (click)="removeAsk.set(null); go('/students', r.code)">View students</button></div>
+      } </div></div> }
   @if (step() === 1) {
     <div class="cfm-bg" (click)="closeFlow()"><div class="cfm" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
       <button class="cfm-x" type="button" (click)="closeFlow()" aria-label="Close">×</button>
@@ -66,10 +77,14 @@ import { ClassFeeDialogComponent } from './class-fee-dialog.component';
       <div class="cfm-row"><button class="btn" (click)="viewClass()">View class</button><button class="btn pri" (click)="addStudents()">Add students</button><button class="btn" (click)="another()">Add another class</button></div>
     </div></div> }
   </div>`,
-  styles: [`.cfm-bg{position:fixed;inset:0;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;z-index:300;padding:16px}.cfm{position:relative;background:var(--card,#fff);color:inherit;border-radius:14px;padding:26px;width:100%;max-width:420px;max-height:92vh;overflow:auto;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3)}.cfm h2{margin:6px 0 4px;font-size:19px}.cfm-x{position:absolute;top:8px;right:12px;border:0;background:none;font-size:24px;cursor:pointer;color:inherit}.cfm-ok{width:52px;height:52px;border-radius:50%;background:#16a34a;color:#fff;font-size:28px;display:flex;align-items:center;justify-content:center;margin:0 auto 8px}.cfm-w{display:block;width:100%;margin-top:10px}.cfm-skip{border:0;background:none;color:#2563eb;margin-top:14px;cursor:pointer;text-decoration:underline}.cfm-f{text-align:left;display:grid;gap:10px;margin-top:14px}.cfm-f label{display:grid;gap:4px;font-size:13px}.cfm-note{background:#eff6ff;color:#1e40af;border-radius:8px;padding:8px 10px;font-size:12px;margin:0}.cfm-btns{display:flex;justify-content:space-between;gap:10px}.cfm-btns .btn{flex:1}.cfm-s{margin:14px 0 4px;text-align:left;border-top:1px dashed var(--line,#cbd5e1)}.cfm-s div{display:flex;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px dashed var(--line,#cbd5e1);font-size:14px}.cfm-s dt{color:var(--muted,#64748b)}.cfm-s dd{margin:0;font-weight:700;text-align:right}.cfm-s .g{color:#15803d}.cfm-row{display:flex;gap:8px;margin-top:14px}.cfm-row .btn{flex:1;padding-left:6px;padding-right:6px}`],
+  styles: [`.cl-sum{display:flex;gap:18px;flex-wrap:wrap;padding:4px 4px 12px;color:var(--muted,#64748b);font-size:14px}.cl-sum b{color:inherit;font-size:16px}.cl-t td{padding-top:11px;padding-bottom:11px}.cl-acts{display:flex;gap:6px;flex-wrap:wrap}.cl-pa{font-size:12px;margin-left:4px}.cfm-bg{position:fixed;inset:0;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;z-index:300;padding:16px}.cfm{position:relative;background:var(--card,#fff);color:inherit;border-radius:14px;padding:26px;width:100%;max-width:420px;max-height:92vh;overflow:auto;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3)}.cfm h2{margin:6px 0 4px;font-size:19px}.cfm-x{position:absolute;top:8px;right:12px;border:0;background:none;font-size:24px;cursor:pointer;color:inherit}.cfm-ok{width:52px;height:52px;border-radius:50%;background:#16a34a;color:#fff;font-size:28px;display:flex;align-items:center;justify-content:center;margin:0 auto 8px}.cfm-w{display:block;width:100%;margin-top:10px}.cfm-skip{border:0;background:none;color:#2563eb;margin-top:14px;cursor:pointer;text-decoration:underline}.cfm-f{text-align:left;display:grid;gap:10px;margin-top:14px}.cfm-f label{display:grid;gap:4px;font-size:13px}.cfm-note{background:#eff6ff;color:#1e40af;border-radius:8px;padding:8px 10px;font-size:12px;margin:0}.cfm-btns{display:flex;justify-content:space-between;gap:10px}.cfm-btns .btn{flex:1}.cfm-s{margin:14px 0 4px;text-align:left;border-top:1px dashed var(--line,#cbd5e1)}.cfm-s div{display:flex;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px dashed var(--line,#cbd5e1);font-size:14px}.cfm-s dt{color:var(--muted,#64748b)}.cfm-s dd{margin:0;font-weight:700;text-align:right}.cfm-s .g{color:#15803d}.cfm-row{display:flex;gap:8px;margin-top:14px}.cfm-row .btn{flex:1;padding-left:6px;padding-right:6px}`],
 })
 export class ClassesComponent implements OnInit {
   private api = inject(Api); private router = inject(Router); private toast = inject(Toast);
+  removeAsk = signal<any>(null);
+  totalStudents = () => this.rows().reduce((n, c) => n + (c.strength || 0), 0);
+  takenCount = () => this.rows().filter(c => c.submitted).length;
+  askRemove(c: any) { this.removeAsk.set(c); }
   step = signal(0); newCode = signal(''); feeClasses = signal<any[]>([]); result = signal<any>(null); private fromTable = false;
   /** Opens the fee structure window of a class (right after it is created, or from the Fee structure button). */
   openFee(code: string, fromTable = false) {
@@ -122,6 +137,6 @@ export class ClassesComponent implements OnInit {
     this.f.section = this.f.section.trim().toUpperCase();
     this.api.post('/school/classes', this.f).subscribe({ next: () => { const code = this.f.grade + this.f.section.toUpperCase(); this.toast.show('Class ' + code + ' added'); this.showForm.set(false); this.load(); this.newCode.set(code); this.fromTable = false; this.step.set(1); this.f = { ...this.f, room: '', classTeacherId: null }; this.load(); setTimeout(() => this.f.section = this.nextSection(), 400); }, error: e => this.error.set(errText(e)) });
   }
-  remove(code: string) { this.api.delete('/school/classes/' + code).subscribe({ next: () => { this.toast.show('Class removed'); this.confirmRemove.set(null); this.load(); }, error: e => { this.confirmRemove.set(null); this.toast.show(errText(e), 6000); } }); }
+  remove(code: string) { this.api.delete('/school/classes/' + code).subscribe({ next: () => { this.toast.show('Class removed'); this.removeAsk.set(null); this.load(); }, error: e => { this.removeAsk.set(null); this.toast.show(errText(e), 6000); } }); }
   go(path: string, code: string) { this.router.navigate([path], { queryParams: { classCode: code } }); }
 }
