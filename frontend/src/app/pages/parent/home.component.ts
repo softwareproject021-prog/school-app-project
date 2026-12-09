@@ -40,7 +40,7 @@ export class ParentHomeComponent implements OnInit {
   /** The parent picks a photo of the child; it is shrunk here and saved, then the principal and the class teacher see it on the student profile. */
   pick(ev: Event) {
     const f = (ev.target as HTMLInputElement).files?.[0]; (ev.target as HTMLInputElement).value = ''; if (!f) return; this.photoMsg.set('');
-    resizePhoto(f).then(photo => this.api.put('/portal/parent/photo', { photo }).subscribe({ next: () => { this.d.update(x => ({ ...x, photo })); this.toast.show('Photo saved. The principal and class teacher can now see it.'); }, error: e => this.photoMsg.set(errText(e)) }), e => this.photoMsg.set(e.message));
+    resizePhoto(f).then(({ photo, thumb }) => this.api.put('/portal/parent/photo', { photo, thumb }).subscribe({ next: () => { this.d.update(x => ({ ...x, photo })); this.toast.show('Photo saved. The principal and class teacher can now see it.'); }, error: e => this.photoMsg.set(errText(e)) }), e => this.photoMsg.set(e.message));
   }
   drop() { this.api.delete('/portal/parent/photo').subscribe({ next: () => { this.d.update(x => ({ ...x, photo: null })); this.toast.show('Photo removed'); }, error: e => this.photoMsg.set(errText(e)) }); }
   avg = (d: any) => d.marks.length ? Math.round(d.marks.reduce((a: number, m: any) => a + m.marks, 0) / d.marks.length) : 0;
