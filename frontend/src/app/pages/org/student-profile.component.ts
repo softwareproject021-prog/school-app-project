@@ -87,15 +87,17 @@ export class StudentProfileComponent implements OnInit {
   /** The principal can edit; the class teacher only views. */
   @Input() canEdit = true;
   @Output() edit = new EventEmitter<number>();
+  /** Tells the list to refresh its small photos. */
+  @Output() photoChanged = new EventEmitter<void>();
   p = signal<any>(null); error = signal(''); tab = signal<Tab>('personal'); printing = signal(false);
   tabs: { k: Tab; l: string }[] = [{ k: 'personal', l: 'Personal Details' }, { k: 'academic', l: 'Academic Records' }, { k: 'attendance', l: 'Attendance History' }, { k: 'fees', l: 'Fee Status' }, { k: 'parent', l: 'Parent & Guardian' }];
   constructor(private api: Api, private toast: Toast) {}
   shownTabs = (d: any) => this.tabs.filter(t => t.k !== 'fees' || !!d.fees);
   pick(ev: Event) {
     const f = (ev.target as HTMLInputElement).files?.[0]; (ev.target as HTMLInputElement).value = ''; if (!f) return;
-    resizePhoto(f).then(photo => this.api.put<any>('/school/students/' + this.id + '/photo', { photo }).subscribe({ next: () => { this.p.update(d => ({ ...d, photo })); this.toast.show('Photo saved'); }, error: e => this.toast.show(errText(e)) }), e => this.toast.show(e.message));
+    resizePhoto(f).then(({ photo, thumb }) => this.api.put<any>('/school/students/' + this.id + '/photo', { photo, thumb }).subscribe({ next: () => { this.p.update(d => ({ ...d, photo })); this.photoChanged.emit(); this.toast.show('Photo saved'); }, error: e => this.toast.show(errText(e)) }), e => this.toast.show(e.message));
   }
-  dropPhoto() { this.api.delete<any>('/school/students/' + this.id + '/photo').subscribe({ next: () => { this.p.update(d => ({ ...d, photo: null })); this.toast.show('Photo removed'); }, error: e => this.toast.show(errText(e)) }); }
+  dropPhoto() { this.api.delete<any>('/school/students/' + this.id + '/photo').subscribe({ next: () => { this.p.update(d => ({ ...d, photo: null })); this.photoChanged.emit(); this.toast.show('Photo removed'); }, error: e => this.toast.show(errText(e)) }); }
   ngOnInit() { this.api.get<any>('/school/students/' + this.id + '/profile').subscribe({ next: r => this.p.set(r), error: e => this.error.set(errText(e)) }); }
   initial = (n: string) => (n || '?').trim().charAt(0).toUpperCase();
   age = (dob: string) => { const d = new Date(dob), n = new Date(); let a = n.getFullYear() - d.getFullYear(); if (n < new Date(n.getFullYear(), d.getMonth(), d.getDate())) a--; return a; };

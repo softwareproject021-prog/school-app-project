@@ -47,6 +47,13 @@ import { ClassFeeDialogComponent } from './class-fee-dialog.component';
             @if (confirmRemove() === c.code) { <button class="btn sm danger" (click)="remove(c.code)">Confirm remove</button> <button class="btn sm" (click)="confirmRemove.set(null)">Cancel</button> }
             @else { <button class="btn sm" (click)="confirmRemove.set(c.code)">Remove</button> } }</td></tr> }
   </tbody></table></div></section> }
+  @if (step() === 1) {
+    <div class="cfm-bg" (click)="closeFlow()"><div class="cfm" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <button class="cfm-x" type="button" (click)="closeFlow()" aria-label="Close">×</button>
+      <div class="cfm-ok">✓</div><h2>Class {{ newCode() | cls }} created successfully</h2><p class="muted">Next, set the fee structure so every student added to this class gets the right fees.</p>
+      <button class="btn pri cfm-w" type="button" (click)="openFee(newCode())">₹ Set fee structure</button>
+      <button class="cfm-skip" type="button" (click)="closeFlow()">Skip for now</button>
+    </div></div> }
   @if (step() === 2) {
     <app-class-fee-dialog [code]="newCode()" [classes]="feeClasses()" (saved)="feeSaved($event)" (closed)="feeClosed()" />
   }
@@ -113,7 +120,7 @@ export class ClassesComponent implements OnInit {
     this.error.set('');
     if (!this.sectionOk()) { this.error.set('Section must be 1 or 2 letters or numbers, for example A.'); return; }
     this.f.section = this.f.section.trim().toUpperCase();
-    this.api.post('/school/classes', this.f).subscribe({ next: () => { const code = this.f.grade + this.f.section.toUpperCase(); this.toast.show('Class ' + code + ' added'); this.showForm.set(false); this.openFee(code); this.f = { ...this.f, room: '', classTeacherId: null }; this.load(); setTimeout(() => this.f.section = this.nextSection(), 400); }, error: e => this.error.set(errText(e)) });
+    this.api.post('/school/classes', this.f).subscribe({ next: () => { const code = this.f.grade + this.f.section.toUpperCase(); this.toast.show('Class ' + code + ' added'); this.showForm.set(false); this.load(); this.newCode.set(code); this.fromTable = false; this.step.set(1); this.f = { ...this.f, room: '', classTeacherId: null }; this.load(); setTimeout(() => this.f.section = this.nextSection(), 400); }, error: e => this.error.set(errText(e)) });
   }
   remove(code: string) { this.api.delete('/school/classes/' + code).subscribe({ next: () => { this.toast.show('Class removed'); this.confirmRemove.set(null); this.load(); }, error: e => { this.confirmRemove.set(null); this.toast.show(errText(e), 6000); } }); }
   go(path: string, code: string) { this.router.navigate([path], { queryParams: { classCode: code } }); }
