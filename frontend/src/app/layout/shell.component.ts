@@ -4,6 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
 import { Auth } from '../core/auth.service';
 import { Toast } from '../core/toast.service';
+import { Push } from '../core/push.service';
 import { CardifyDirective } from '../core/cardify.directive';
 import { Alerts } from '../core/alerts';
 import { ICONS } from './icons';
@@ -61,7 +62,7 @@ const PARENT: Item[] = [
       } @else {
         <div class="me"><div class="big">{{ initials() }}</div><div><b>{{ auth.user()?.name }}</b><span>{{ roleLabel() }}@if (auth.user()?.schoolName) { · {{ auth.user()?.schoolName }} }</span></div></div>
         @if (auth.viewing()) { <button class="row" (click)="sheet.set(null); auth.backToPlatform()"><svg viewBox="0 0 24 24"><path [attr.d]="ic('swap')"/></svg>Back to Main Admin</button> }
-        <button class="row out" (click)="sheet.set(null); auth.logout()"><svg viewBox="0 0 24 24"><path [attr.d]="ic('logout')"/></svg>Log out</button>
+        <button class="row out" (click)="sheet.set(null); logout()"><svg viewBox="0 0 24 24"><path [attr.d]="ic('logout')"/></svg>Log out</button>
       }
     </section>
   }
@@ -71,7 +72,10 @@ export class ShellComponent {
   auth = inject(Auth);
   alerts = inject(Alerts);
   ngOnDestroy() { this.alerts.count.set(null); }
-  toast = inject(Toast);
+  toast = inject(Toast); push = inject(Push);
+  constructor() { this.push.resume(); }
+  /** Forget this phone for the current login first, then sign out. */
+  async logout() { await this.push.off(); this.auth.logout(); }
   private router = inject(Router);
   sheet = signal<'more' | 'me' | null>(null);
   offline = signal(typeof navigator !== 'undefined' && navigator.onLine === false);
