@@ -31,13 +31,21 @@ import { ClassPipe, InrPipe } from '../../core/format';
           <label>Class<select name="classCode" [(ngModel)]="f.classCode" (ngModelChange)="pickClass()" required><option value="" disabled>Choose a class</option>@for (c of classes(); track c.code) { <option [value]="c.code">Class {{ c.code | cls }}</option> }</select></label>
           <label>Date of birth<input name="dob" type="date" [(ngModel)]="f.dob" [max]="today"></label>
           <label>Gender<select name="gender" [(ngModel)]="f.gender"><option value="">Not said</option><option value="MALE">Male</option><option value="FEMALE">Female</option><option value="OTHER">Other</option></select></label>
+          <label>Blood group<select name="bg" [(ngModel)]="f.bloodGroup"><option value="">—</option>@for (b of blood; track b) { <option>{{ b }}</option> }</select></label>
+          <label>Category<select name="cat" [(ngModel)]="f.category"><option value="">—</option><option>General</option><option>OBC</option><option>SC</option><option>ST</option><option>EWS</option></select></label>
+          <label>Aadhaar number (optional)<input name="aad" inputmode="numeric" [(ngModel)]="f.aadhaarNo" maxlength="14" placeholder="12 digits"></label>
+          <label>Student email (optional)<input name="em" type="email" [(ngModel)]="f.email" maxlength="120"></label>
         </div></section>
       <section class="panel"><div class="ph"><h2>Parent</h2></div>
         <div class="form">
           <label>Parent name<input name="parentName" [(ngModel)]="f.parentName" maxlength="60" required></label>
           <label>Parent phone<input name="phone" [(ngModel)]="f.phone" inputmode="tel" maxlength="15" required></label>
+          <label>Alternative contact<input name="alt" [(ngModel)]="f.altPhone" inputmode="tel" maxlength="30"></label>
+          <label>Father's / guardian's occupation<input name="fo" [(ngModel)]="f.fatherOccupation" maxlength="100"></label>
+          <label>Mother's name<input name="mn" [(ngModel)]="f.motherName" maxlength="100"></label>
+          <label>Mother's occupation<input name="mo" [(ngModel)]="f.motherOccupation" maxlength="100"></label>
           <label>Address<input name="address" [(ngModel)]="f.address" maxlength="300"></label>
-        </div></section>
+        </div><p class="muted" style="margin:8px 0 0;font-size:13px">The parent can add the student's photo from the parent app after logging in.</p></section>
       <section class="panel"><div class="ph"><h2>Fees</h2></div>
         <div class="form">
           <label>Tuition fee for the year (₹)<input name="tuition" type="number" min="0" [(ngModel)]="f.tuitionFee"></label>
@@ -66,10 +74,11 @@ import { ClassPipe, InrPipe } from '../../core/format';
 export class AdmissionComponent implements OnInit {
   private api = inject(Api);
   classes = signal<any[]>([]); buses = signal<any[]>([]); done = signal<any>(null); error = signal(''); busy = signal(false);
+  blood = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
   today = new Date().toISOString().slice(0, 10);
   f: any = this.blank();
   transport = () => this.busFee();
-  blank() { return { name: '', classCode: '', dob: '', gender: '', parentName: '', phone: '', address: '', tuitionFee: 0, busRouteId: null, discount: 0, discountReason: '', initialPayment: 0, receiptNo: '', paymentMode: 'CASH', boarder: false, hostelFee: 0, hostelRoom: '' }; }
+  blank() { return { name: '', classCode: '', dob: '', gender: '', parentName: '', phone: '', address: '', tuitionFee: 0, busRouteId: null, discount: 0, discountReason: '', initialPayment: 0, receiptNo: '', paymentMode: 'CASH', boarder: false, hostelFee: 0, hostelRoom: '', bloodGroup: '', category: '', aadhaarNo: '', email: '', altPhone: '', fatherOccupation: '', motherName: '', motherOccupation: '' }; }
   ngOnInit() { this.api.get<any>('/fees/structure').subscribe(s => { this.classes.set(s.classes); this.buses.set(s.buses ?? []); }); }
   pickClass() { const c = this.classes().find(x => x.code === this.f.classCode); this.f.tuitionFee = c?.fee || 0; this.f.boarder = !!c?.hostelFee; this.f.hostelFee = c?.hostelFee || 0; }
   classBus() { return this.classes().find(x => x.code === this.f.classCode)?.busFee || 0; }
@@ -83,7 +92,9 @@ export class AdmissionComponent implements OnInit {
     const body = { name: f.name, classCode: f.classCode, parentName: f.parentName, phone: f.phone, address: f.address || null, gender: f.gender || null, dob: f.dob || null,
       busRouteId: f.busRouteId, tuitionFee: Number(f.tuitionFee) || 0, discount: Number(f.discount) || 0, discountReason: f.discountReason || null,
       initialPayment: Number(f.initialPayment) || 0, receiptNo: f.receiptNo || null, paymentMode: f.paymentMode,
-      hostelFee: this.hostel(), hostelRoom: f.boarder ? f.hostelRoom || null : null };
+      hostelFee: this.hostel(), hostelRoom: f.boarder ? f.hostelRoom || null : null,
+      bloodGroup: f.bloodGroup || null, category: f.category || null, aadhaarNo: f.aadhaarNo || null, email: f.email || null, altPhone: f.altPhone || null,
+      fatherOccupation: f.fatherOccupation || null, motherName: f.motherName || null, motherOccupation: f.motherOccupation || null };
     this.api.post<any>('/school/admissions', body).subscribe({ next: r => { this.busy.set(false); this.done.set(r); }, error: e => { this.busy.set(false); this.error.set(errText(e)); } });
   }
 }
