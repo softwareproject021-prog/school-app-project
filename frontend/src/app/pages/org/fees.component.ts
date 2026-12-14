@@ -139,11 +139,12 @@ import { ClassFeeDialogComponent } from './class-fee-dialog.component';
   </div>
   @if (feeFor(); as code) { <app-class-fee-dialog [code]="code" [classes]="plan()?.classes ?? []" (saved)="feeSaved($event)" (closed)="feeFor.set(null)" /> }
   @if (saved(); as sv) {
-    <div class="ov" (click)="saved.set(null)"><div class="dlg" role="dialog" aria-modal="true" aria-label="Receipt saved" (click)="$event.stopPropagation()" style="text-align:center">
-      <div class="ico" aria-hidden="true" style="margin:0 auto 8px;background:#dcfce7;color:#15803d">✓</div>
-      <h2 style="margin:0">Receipt {{ sv.receiptNo }} saved</h2>
-      <p class="muted" style="margin:6px 0 12px">{{ sv.amount | inr }} received for {{ sv.name }}. Pending fee is now {{ sv.due | inr }}.<br>The parent can see this receipt in their app and has been sent an alert.</p>
-      <div class="acts" style="justify-content:center"><button class="btn" type="button" (click)="saved.set(null)">Done</button><button class="btn acc" type="button" (click)="viewSlip(sv)">View / print receipt</button></div>
+    <div class="rs-ov" (click)="saved.set(null)"><div class="rs" role="dialog" aria-modal="true" aria-label="Receipt saved" (click)="$event.stopPropagation()">
+      <div class="rs-ok" aria-hidden="true">✓</div>
+      <h2>Payment received</h2><p class="rs-sub">Receipt {{ sv.receiptNo }} has been saved</p>
+      <dl class="rs-d"><div><dt>Student</dt><dd>{{ sv.name }}</dd></div><div><dt>Receipt no.</dt><dd class="mono">{{ sv.receiptNo }}</dd></div><div class="amt"><dt>Amount received</dt><dd>{{ sv.amount | inr }}</dd></div><div><dt>Pending fee now</dt><dd [class.rs-due]="sv.due > 0">{{ sv.due > 0 ? (sv.due | inr) : 'Fully paid' }}</dd></div></dl>
+      <p class="rs-note">The parent can see this receipt in their app and has been sent an alert.</p>
+      <div class="rs-b"><button class="btn" type="button" (click)="saved.set(null)">Done</button><button class="btn acc" type="button" (click)="viewSlip(sv)">View / print receipt</button></div>
     </div></div> }
   @if (rc(); as r) {
     <div class="ov" (click)="closeReceipt()"><div class="dlg" role="dialog" aria-modal="true" [attr.aria-label]="'Receive payment from ' + r.name" (click)="$event.stopPropagation()">
@@ -181,6 +182,14 @@ import { ClassFeeDialogComponent } from './class-fee-dialog.component';
     .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;list-style:none;margin:0;padding:0}.flow li{display:flex;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px}.flow b{flex:none;width:24px;height:24px;border-radius:99px;background:var(--grad);color:#fff;display:grid;place-items:center;font-size:12px}.flow em{font-style:normal;font-weight:700}@media (max-width:760px){.flow{grid-template-columns:1fr 1fr}}
     .brk{font-size:11px;font-weight:600;white-space:normal;min-width:150px;max-width:210px;margin-left:auto;line-height:1.3}
     .eq{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line);font-size:13px}.eq i{font-style:normal;color:var(--muted)}.eq .pay{background:var(--good-soft);color:var(--good);padding:2px 9px;border-radius:99px}.ov{position:fixed;inset:0;z-index:60;background:rgb(10 20 45/.55);backdrop-filter:blur(3px);display:grid;place-items:center;padding:16px;animation:fade .15s}
+    .rs-ov{position:fixed;inset:0;z-index:80;background:rgb(10 20 45/.55);backdrop-filter:blur(3px);display:grid;place-items:center;padding:16px;animation:fade .15s}
+    .rs{width:min(520px,100%);max-height:92vh;overflow:auto;box-sizing:border-box;background:var(--surface);border-radius:22px;padding:30px 28px 24px;text-align:center;box-shadow:0 28px 70px rgb(10 20 45/.45);animation:rise .18s}
+    .rs-ok{width:72px;height:72px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:#dcfce7;color:#15803d;font-size:38px;font-weight:800}
+    .rs h2{margin:0;font-size:24px;color:var(--ink)}.rs-sub{margin:4px 0 18px;color:var(--muted);font-size:15px}
+    .rs-d{margin:0 0 14px;text-align:left;border:1px solid var(--line);border-radius:14px;overflow:hidden}.rs-d>div{display:flex;justify-content:space-between;gap:14px;padding:12px 16px;border-bottom:1px solid var(--line);font-size:15px}.rs-d>div:last-child{border-bottom:0}
+    .rs-d dt{color:var(--muted)}.rs-d dd{margin:0;font-weight:700;text-align:right}.rs-d .amt{background:#f0fdf4}.rs-d .amt dd{font-size:20px;color:#15803d}.rs-due{color:#b91c1c}
+    .rs-note{margin:0 0 20px;color:var(--muted);font-size:14px}.rs-b{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.rs-b .btn{min-width:150px;padding-top:11px;padding-bottom:11px;font-size:15px}
+    @keyframes fade{from{opacity:0}}@keyframes rise{from{transform:translateY(12px);opacity:0}}
     .dlg{width:min(520px,100%);max-height:92vh;overflow:auto;background:var(--surface);border-radius:20px;box-shadow:0 24px 60px rgb(10 20 45/.4);animation:rise .18s}
     .dlg header{display:flex;gap:12px;align-items:center;padding:16px 18px;background:var(--grad);color:#fff;position:sticky;top:0}
     .dlg header h2{margin:0;font-size:18px;color:#fff}.dlg header p{margin:2px 0 0;opacity:.85;font-size:13px}
@@ -214,7 +223,7 @@ export class FeesComponent implements OnInit {
   rc = signal<any>(null); rList = signal<any[]>([]); rErr = signal(''); rBusy = signal(false); voidId = signal<number | null>(null);
   readonly modes = [{ v: 'CASH', t: 'Cash', i: '💵' }, { v: 'UPI', t: 'UPI', i: '📱' }, { v: 'CARD', t: 'Card', i: '💳' }, { v: 'CHEQUE', t: 'Cheque', i: '🧾' }, { v: 'BANK', t: 'Bank', i: '🏦' }];
   halfOf = (n: number) => Math.ceil(n / 2);
-  @HostListener('document:keydown.escape') onEsc() { if (this.rc()) this.closeReceipt(); }
+  @HostListener('document:keydown.escape') onEsc() { if (this.saved()) this.saved.set(null); else if (this.rc()) this.closeReceipt(); }
   closeReceipt() { this.rc.set(null); this.rErr.set(''); this.voidId.set(null); }
   rNo = ''; rAmt = 0; rMode = 'CASH'; rDate = ''; rNote = ''; today = new Date().toISOString().slice(0, 10);
   ed = signal<any>(null); amt = 0; pct = 0; why = '';
