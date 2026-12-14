@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Api, errText } from '../../core/api.service';
 import { Toast } from '../../core/toast.service';
 import { Auth } from '../../core/auth.service';
+import { openSlip } from '../../core/receipt-slip';
 import { ClassPipe, InrPipe, sortByClass } from '../../core/format';
 import { ClassFeeDialogComponent } from './class-fee-dialog.component';
 
@@ -32,7 +33,7 @@ import { ClassFeeDialogComponent } from './class-fee-dialog.component';
             <td class="dc">@if (r.feeDiscount) { <b>−{{ r.feeDiscount | inr }}</b><span>{{ pctOf(r) }}%@if (r.discountReason) { · {{ r.discountReason }} }</span> } @else { <span>—</span> }</td>
             <td class="pd"><b>{{ r.feePaid | inr }}</b></td>
             <td class="du"><b>{{ r.feeDue | inr }}</b><span class="pill" [class.good]="r.feeDue===0" [class.warn]="r.feePaid>0 && r.feeDue>0" [class.bad]="r.feePaid===0">{{ r.feeDue === 0 ? 'Paid' : r.feePaid ? 'Partial' : 'Due' }}</span></td>
-            <td class="ac">@if (r.feeDue > 0 && isPrincipal()) { <button class="btn sm pri" (click)="openReceipt(r)" [attr.aria-label]="'Receive payment from the parent of ' + r.name">Receive payment</button> }
+            <td class="ac">@if (r.feeDue > 0 && isPrincipal()) { <button class="btn sm pri" (click)="openReceipt(r)" [attr.aria-label]="'Receive payment from the parent of ' + r.name">Receive payment</button> } @else if (r.feePaid > 0) { <button class="btn sm" (click)="openReceipt(r)" [attr.aria-label]="'Receipts of ' + r.name">Receipts</button> }
               <button class="btn sm" (click)="edit(r)">{{ r.feeDiscount ? 'Change discount' : 'Discount' }}</button><button class="btn sm" (click)="openHostel(r)">{{ r.hostelFee ? 'Hostel ' + (r.hostelFee | inr) : 'Hostel' }}</button></td>
           </tr>
           @if (hs()?.studentId === r.studentId) { <tr class="frm"><td colspan="7"><form class="bar" style="margin:0" (ngSubmit)="saveHostel()">
@@ -137,11 +138,18 @@ import { ClassFeeDialogComponent } from './class-fee-dialog.component';
     }
   </div>
   @if (feeFor(); as code) { <app-class-fee-dialog [code]="code" [classes]="plan()?.classes ?? []" (saved)="feeSaved($event)" (closed)="feeFor.set(null)" /> }
+  @if (saved(); as sv) {
+    <div class="ov" (click)="saved.set(null)"><div class="dlg" role="dialog" aria-modal="true" aria-label="Receipt saved" (click)="$event.stopPropagation()" style="text-align:center">
+      <div class="ico" aria-hidden="true" style="margin:0 auto 8px;background:#dcfce7;color:#15803d">✓</div>
+      <h2 style="margin:0">Receipt {{ sv.receiptNo }} saved</h2>
+      <p class="muted" style="margin:6px 0 12px">{{ sv.amount | inr }} received for {{ sv.name }}. Pending fee is now {{ sv.due | inr }}.<br>The parent can see this receipt in their app and has been sent an alert.</p>
+      <div class="acts" style="justify-content:center"><button class="btn" type="button" (click)="saved.set(null)">Done</button><button class="btn acc" type="button" (click)="viewSlip(sv)">View / print receipt</button></div>
+    </div></div> }
   @if (rc(); as r) {
     <div class="ov" (click)="closeReceipt()"><div class="dlg" role="dialog" aria-modal="true" [attr.aria-label]="'Receive payment from ' + r.name" (click)="$event.stopPropagation()">
       <header><div class="ico" aria-hidden="true">₹</div><div><h2>Receive payment</h2><p>{{ r.name }} · Class {{ r.classCode | cls }}</p></div><button class="x" type="button" (click)="closeReceipt()" aria-label="Close">✕</button></header>
       <div class="sum"><div><span>Fee</span><b>{{ r.feeNet ?? (r.feeTotal - r.feeDiscount) | inr }}</b></div><div class="g"><span>Paid</span><b>{{ r.feePaid | inr }}</b></div><div class="b"><span>Due</span><b>{{ r.feeDue | inr }}</b></div></div>
-      <form (ngSubmit)="saveReceipt()">
+      @if (r.feeDue > 0 && isPrincipal()) { <form (ngSubmit)="saveReceipt()">
         <div class="row2">
           <label>Receipt number<input name="rno" [(ngModel)]="rNo" maxlength="30" placeholder="from the paper receipt" autocomplete="off" required></label>
           <label>Date<input name="rdate" type="date" [(ngModel)]="rDate" [max]="today"></label>
@@ -153,9 +161,9 @@ import { ClassFeeDialogComponent } from './class-fee-dialog.component';
         <div class="after" [class.ok]="(r.feeDue - (rAmt || 0)) === 0"><span>Due after this payment</span><b>{{ (r.feeDue - (rAmt || 0)) | inr }}</b></div>
         @if (rErr()) { <div class="err" role="alert">{{ rErr() }}</div> }
         <div class="acts"><button class="btn" type="button" (click)="closeReceipt()">Cancel</button><button class="btn acc" type="submit" [disabled]="rBusy()">{{ rBusy() ? 'Saving…' : 'Save receipt' }}</button></div>
-      </form>
-      @if (rList().length) { <details class="hist"><summary>Earlier receipts ({{ rList().length }})</summary>
-        <ul>@for (p of rList(); track p.id) { <li><span class="mono">{{ p.receiptNo }}</span><span>{{ p.date }} · {{ p.mode }}</span><b>{{ p.amount | inr }}</b>
+      </form> }
+      @if (rList().length) { <details class="hist" [open]="!(r.feeDue > 0 && isPrincipal())"><summary>Receipts ({{ rList().length }})</summary>
+        <ul>@for (p of rList(); track p.id) { <li><span class="mono">{{ p.receiptNo }}</span><span>{{ p.date }} · {{ p.mode }}</span><b>{{ p.amount | inr }}</b><button class="btn sm" type="button" (click)="viewSlip(p)" [attr.aria-label]="'View receipt ' + p.receiptNo">View</button>
           @if (p.recordedBy) { @if (voidId() === p.id) { <button class="btn sm danger" type="button" (click)="voidReceipt(p)">Yes, cancel</button><button class="btn sm" type="button" (click)="voidId.set(null)">No</button> } @else { <button class="btn sm" type="button" (click)="voidId.set(p.id)">Cancel receipt</button> } }</li> }</ul></details> }
     </div></div>
   }`,
@@ -243,8 +251,13 @@ export class FeesComponent implements OnInit {
     const r = this.rc(); if (!r) return;
     this.rErr.set(''); this.rBusy.set(true);
     this.api.post<any>('/fees/receipt', { studentId: r.studentId, receiptNo: this.rNo, amount: Number(this.rAmt), mode: this.rMode, date: this.rDate || null, note: this.rNote }).subscribe({
-      next: x => { this.rBusy.set(false); this.toast.show('Receipt ' + x.receipt.receiptNo + ' saved. Pending fee is now Rs ' + x.feeDue); this.closeReceipt(); this.load(); },
+      next: x => { this.rBusy.set(false); this.closeReceipt(); this.load(); this.saved.set({ id: x.receipt.id, receiptNo: x.receipt.receiptNo, amount: x.receipt.amount, name: r.name, due: x.feeDue }); },
       error: e => { this.rBusy.set(false); this.rErr.set(errText(e)); } });
+  }
+  saved = signal<any>(null);
+  /** Opens the pay slip of one receipt, the same slip the parent sees. */
+  viewSlip(p: { id: number }) {
+    this.api.get<any>('/fees/slip/' + p.id).subscribe({ next: sl => { if (!openSlip(sl)) this.toast.show('Allow pop-ups to open the receipt'); }, error: e => this.toast.show(errText(e)) });
   }
   voidReceipt(p: any) {
     this.voidId.set(null); const r = this.rc();

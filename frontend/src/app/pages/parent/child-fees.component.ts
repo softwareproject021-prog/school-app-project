@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { Api, errText } from '../../core/api.service';
 import { Toast } from '../../core/toast.service';
 import { ClassPipe, InrPipe } from '../../core/format';
+import { openSlip } from '../../core/receipt-slip';
 
 @Component({
   selector: 'app-child-fees', standalone: true, imports: [InrPipe, ClassPipe],
@@ -42,24 +43,11 @@ export class ChildFeesComponent implements OnInit {
   d = signal<any>(null);
   ngOnInit() { this.load(); }
   load() { this.api.get('/fees/mine').subscribe(r => this.d.set(r)); }
-  /** Opens a printable pay slip for one receipt (also works as "save as PDF" from the print dialog). */
+  /** Opens the printable pay slip of one receipt; it is the same slip the principal gets. */
   slip(p: any) {
     const d = this.d(); if (!d) return;
-    const e = (v: any) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
-    const row = (k: string, v: any) => `<tr><td class="k">${e(k)}</td><td>${e(v)}</td></tr>`;
-    const html = `<!doctype html><html><head><meta charset="utf-8"><title>Fee receipt ${e(p.receiptNo)}</title>
-      <style>body{font:15px/1.5 system-ui,sans-serif;max-width:520px;margin:24px auto;padding:0 16px;color:#111}h1{font-size:20px;margin:0}h2{font-size:15px;margin:2px 0 14px;color:#555;font-weight:500}
-      table{width:100%;border-collapse:collapse}td{padding:7px 4px;border-bottom:1px solid #ddd}.k{color:#555;width:42%}.amt td{font-size:18px;font-weight:700;border-bottom:2px solid #111}
-      .f{margin-top:16px;color:#555;font-size:13px}button{margin-top:16px;padding:8px 16px}@media print{button{display:none}}</style></head><body>
-      <h1>${e(d.schoolName || 'School')}</h1><h2>Fee payment slip</h2><table>
-      ${row('Receipt no.', p.receiptNo)}${row('Date', p.date)}${row('Student', d.studentName)}${row('Class', d.classCode)}${d.admissionNo ? row('Admission no.', d.admissionNo) : ''}${row('Parent', d.parentName)}
-      ${row('Paid by', (p.recordedBy ? 'At school office · ' : 'Online · ') + p.mode)}${p.note ? row('Note', p.note) : ''}
-      <tr class="amt"><td class="k">Amount received</td><td>Rs ${e(p.amount)}</td></tr>
-      ${row('Total fee after discount', 'Rs ' + d.feeNet)}${row('Total paid so far', 'Rs ' + d.feePaid)}${row('Pending now', 'Rs ' + d.feeDue)}</table>
-      <p class="f">This is a computer-generated slip for the payment recorded by the school.${p.recordedBy ? ' Recorded by ' + e(p.recordedBy) + '.' : ''}</p>
-      <button onclick="window.print()">Print or save as PDF</button></body></html>`;
-    const w = window.open('', '_blank');
-    if (!w) { this.toast.show('Allow pop-ups to open the pay slip'); return; }
-    w.document.open(); w.document.write(html); w.document.close();
+    const ok = openSlip({ schoolName: d.schoolName, receiptNo: p.receiptNo, date: p.date, amount: p.amount, mode: p.mode, note: p.note, recordedBy: p.recordedBy,
+      studentName: d.studentName, classCode: d.classCode, admissionNo: d.admissionNo, parentName: d.parentName, feeNet: d.feeNet, feePaid: d.feePaid, feeDue: d.feeDue });
+    if (!ok) this.toast.show('Allow pop-ups to open the pay slip');
   }
 }

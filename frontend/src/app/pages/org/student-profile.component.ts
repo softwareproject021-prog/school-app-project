@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import { Api, errText } from '../../core/api.service';
 import { ClassPipe, InrPipe } from '../../core/format';
 import { resizePhoto } from '../../core/photo';
+import { openSlip } from '../../core/receipt-slip';
 import { Toast } from '../../core/toast.service';
 
 type Tab = 'personal' | 'academic' | 'attendance' | 'fees' | 'parent';
@@ -53,7 +54,7 @@ type Tab = 'personal' | 'academic' | 'attendance' | 'fees' | 'parent';
           <section class="sp-card"><h3>Fee Status</h3>
             <div class="sp-fee"><div><span>Total fee</span><b>{{ d.fees.total | inr }}</b></div><div><span>Discount</span><b>{{ d.fees.discount | inr }}</b></div><div><span>Paid</span><b class="g">{{ d.fees.paid | inr }}</b></div><div><span>Due</span><b [class.r]="d.fees.due > 0">{{ d.fees.due ? (d.fees.due | inr) : 'Paid' }}</b></div></div>
             <p class="muted">Tuition {{ d.fees.tuition | inr }} · Books {{ d.fees.books | inr }} · Van/Bus {{ d.fees.bus | inr }} · Hostel {{ d.fees.hostel | inr }}</p>
-            @if (d.fees.payments.length) { <div class="tw"><table><thead><tr><th>Date</th><th>Receipt</th><th>Mode</th><th class="n">Amount</th></tr></thead><tbody>@for (x of d.fees.payments; track x.receiptNo) { <tr><td>{{ x.date | date:'dd/MM/yyyy' }}</td><td class="mono">{{ x.receiptNo }}</td><td>{{ x.mode }}</td><td class="n">{{ x.amount | inr }}</td></tr> }</tbody></table></div> } @else { <div class="empty">No payments yet.</div> }</section> }
+            @if (d.fees.payments.length) { <div class="tw"><table><thead><tr><th>Date</th><th>Receipt</th><th>Mode</th><th class="n">Amount</th><th class="noprint"></th></tr></thead><tbody>@for (x of d.fees.payments; track x.receiptNo) { <tr><td>{{ x.date | date:'dd/MM/yyyy' }}</td><td class="mono">{{ x.receiptNo }}</td><td>{{ x.mode }}</td><td class="n">{{ x.amount | inr }}</td><td class="noprint">@if (x.id) { <button class="btn sm" type="button" (click)="slip(x.id)" [attr.aria-label]="'View receipt ' + x.receiptNo">View</button> }</td></tr> }</tbody></table></div> } @else { <div class="empty">No payments yet.</div> }</section> }
         @if (tab() === 'parent' || printing()) {
           <section class="sp-card"><h3>Parent &amp; Guardian</h3><dl>
             <div><dt>Parent / Guardian</dt><dd>{{ d.student.parentName || '—' }}</dd></div><div><dt>Occupation</dt><dd>{{ d.student.fatherOccupation || '—' }}</dd></div>
@@ -93,6 +94,7 @@ export class StudentProfileComponent implements OnInit {
   tabs: { k: Tab; l: string }[] = [{ k: 'personal', l: 'Personal Details' }, { k: 'academic', l: 'Academic Records' }, { k: 'attendance', l: 'Attendance History' }, { k: 'fees', l: 'Fee Status' }, { k: 'parent', l: 'Parent & Guardian' }];
   constructor(private api: Api, private toast: Toast) {}
   shownTabs = (d: any) => this.tabs.filter(t => t.k !== 'fees' || !!d.fees);
+  slip(id: number) { this.api.get<any>('/fees/slip/' + id).subscribe({ next: sl => { if (!openSlip(sl)) this.toast.show('Allow pop-ups to open the receipt'); }, error: e => this.toast.show(errText(e)) }); }
   pick(ev: Event) {
     const f = (ev.target as HTMLInputElement).files?.[0]; (ev.target as HTMLInputElement).value = ''; if (!f) return;
     resizePhoto(f).then(({ photo, thumb }) => this.api.put<any>('/school/students/' + this.id + '/photo', { photo, thumb }).subscribe({ next: () => { this.p.update(d => ({ ...d, photo })); this.photoChanged.emit(); this.toast.show('Photo saved'); }, error: e => this.toast.show(errText(e)) }), e => this.toast.show(e.message));
