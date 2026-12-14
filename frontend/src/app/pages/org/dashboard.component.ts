@@ -95,8 +95,8 @@ import { AbsencePieComponent, PieSlice } from '../../core/absence-pie.component'
     </div>
     @if (st(); as s) {
     <div class="grid2">
-      <section class="panel"><div class="ph"><h2>Students absent today</h2><span class="muted" style="font-size:13px">{{ s.attendance.today.absent }} of {{ s.attendance.today.students }} · tap a colour for names</span></div>
-        <app-absence-pie title="Absent, class by class" [slices]="studentSlices()" [centerText]="s.attendance.today.absent + ''" sub="absent today" emptyText="Nobody absent" (pick)="openClass($event)"/>
+      <section class="panel"><div class="ph"><h2>Students absent today</h2><span class="muted" style="font-size:13px">{{ absentToday() }} of {{ studentTotal() }} · tap a colour for names</span></div>
+        <app-absence-pie title="Absent, class by class" [slices]="studentSlices()" [centerText]="absentToday() + ''" sub="absent today" emptyText="Nobody absent" (pick)="openClass($event)"/>
       </section>
       @if (s.teachers) {
       <section class="panel"><div class="ph"><h2>Teachers absent today</h2><span class="muted" style="font-size:13px">{{ s.teachers.onLeaveToday }} of {{ s.teachers.total }} · tap a colour for details</span></div>
@@ -189,6 +189,9 @@ export class DashboardComponent implements OnInit {
     const n = i - this.PAL.length + 1; return 'hsl(' + Math.round((n * 137.508 + 20) % 360) + ' ' + (62 + (n % 3) * 8) + '% ' + (44 + (n % 2) * 8) + '%)';
   }
   private label(code: string) { return 'Class ' + code.replace(/^(\d+)(\w)$/, '$1-$2'); }
+  /** Worked out from the class list, because the lean stats response has no separate 'today' block. */
+  absentToday = computed(() => (this.st()?.attendance?.classes ?? []).reduce((n: number, c: any) => n + (c.absentToday || 0), 0));
+  studentTotal = computed(() => (this.st()?.attendance?.classes ?? []).reduce((n: number, c: any) => n + (c.strength || 0), 0));
   studentSlices(): PieSlice[] { return this.st().attendance.classes.filter((c: any) => c.submitted && c.absentToday > 0).map((c: any) => ({ key: c.code, label: this.label(c.code), short: c.code, value: c.absentToday, color: this.colorOfClass(c.code) })); }
   /** "Math - Narendra": the subject first, then the teacher. */
   tname(t: any): string { return (t.subject ? t.subject + ' - ' : '') + t.name; }
