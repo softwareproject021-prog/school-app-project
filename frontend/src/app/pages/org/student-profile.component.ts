@@ -53,7 +53,13 @@ type Tab = 'personal' | 'academic' | 'attendance' | 'fees' | 'parent';
         @if (d.fees && (tab() === 'fees' || printing())) {
           <section class="sp-card"><h3>Fee Status</h3>
             <div class="sp-fee"><div><span>Total fee</span><b>{{ d.fees.total | inr }}</b></div><div><span>Discount</span><b>{{ d.fees.discount | inr }}</b></div><div><span>Paid</span><b class="g">{{ d.fees.paid | inr }}</b></div><div><span>Due</span><b [class.r]="d.fees.due > 0">{{ d.fees.due ? (d.fees.due | inr) : 'Paid' }}</b></div></div>
-            <p class="muted">Tuition {{ d.fees.tuition | inr }} · Books {{ d.fees.books | inr }} · Van/Bus {{ d.fees.bus | inr }} · Hostel {{ d.fees.hostel | inr }}</p>
+            <h4 class="sp-h4">Fee structure · Class {{ d.student.classCode | cls }}</h4>
+            <div class="tw"><table class="sp-ph-t"><thead><tr><th>Phase</th><th class="n">Amount</th></tr></thead><tbody>
+              @for (x of d.fees.phases ?? []; track x.label) { <tr><td>{{ x.label }}</td><td class="n">{{ x.amount ? (x.amount | inr) : '—' }}</td></tr> }
+              <tr class="sp-tot"><td>Total fee</td><td class="n">{{ d.fees.total | inr }}</td></tr>
+              @if (d.fees.discount) { <tr><td>Discount</td><td class="n">− {{ d.fees.discount | inr }}</td></tr><tr class="sp-tot"><td>Fee after discount</td><td class="n">{{ d.fees.net | inr }}</td></tr> }
+              <tr><td>Paid so far</td><td class="n g">{{ d.fees.paid | inr }}</td></tr><tr class="sp-tot"><td>Pending</td><td class="n" [class.r]="d.fees.due > 0">{{ d.fees.due ? (d.fees.due | inr) : 'Paid' }}</td></tr></tbody></table></div>
+            <h4 class="sp-h4">Receipts ({{ d.fees.payments.length }})</h4>
             @if (d.fees.payments.length) { <div class="tw"><table><thead><tr><th>Date</th><th>Receipt</th><th>Mode</th><th class="n">Amount</th><th class="noprint"></th></tr></thead><tbody>@for (x of d.fees.payments; track x.receiptNo) { <tr><td>{{ x.date | date:'dd/MM/yyyy' }}</td><td class="mono">{{ x.receiptNo }}</td><td>{{ x.mode }}</td><td class="n">{{ x.amount | inr }}</td><td class="noprint">@if (x.id) { <button class="btn sm" type="button" (click)="slip(x.id)" [attr.aria-label]="'View receipt ' + x.receiptNo">View</button> }</td></tr> }</tbody></table></div> } @else { <div class="empty">No payments yet.</div> }</section> }
         @if (tab() === 'parent' || printing()) {
           <section class="sp-card"><h3>Parent &amp; Guardian</h3><dl>
@@ -73,6 +79,7 @@ type Tab = 'personal' | 'academic' | 'attendance' | 'fees' | 'parent';
     .sp-btns{display:flex;gap:8px;flex-wrap:wrap}.sp-body{padding:18px 22px;display:grid;gap:14px}
     .sp-sum{display:flex;gap:16px;align-items:center;border:1px solid var(--line,#e2e8f0);border-radius:12px;padding:14px 16px}.sp-av{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#1d4ed8,#0ea5e9);color:#fff;display:grid;place-items:center;font:700 22px var(--sans,inherit);flex:none}
     .sp-avw{display:grid;gap:4px;justify-items:center;flex:none}.sp-ph{width:84px;height:84px;border-radius:50%;object-fit:cover;border:2px solid var(--line,#e2e8f0)}.sp-chg{font-size:12px;color:#1d4ed8;cursor:pointer;background:none;border:0;padding:0;text-decoration:underline}
+    .sp-h4{margin:16px 0 6px;font-size:14px;color:var(--ink)}.sp-tot td{font-weight:800;border-top:1px solid var(--line)}.sp-tot td.r,.sp-ph-t td.r{color:#b91c1c}.sp-ph-t td.g{color:#15803d}
     .sp-nm{font-size:18px;margin-bottom:2px}.sp-sum i{font-style:normal;margin:0 6px;opacity:.5}
     .sp-tabs{display:flex;gap:6px;border-bottom:1px solid var(--line,#e2e8f0);overflow-x:auto}.sp-tabs button{border:0;background:none;padding:10px 14px;font:600 14px inherit;color:var(--muted,#64748b);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}.sp-tabs .on{color:#1d4ed8;border-bottom-color:#1d4ed8}
     .sp-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.sp-card{border:1px solid var(--line,#e2e8f0);border-radius:12px;padding:14px 16px}.sp-card h3{margin:0 0 10px;font-size:15px}.sp-card h4{margin:12px 0 6px;font-size:13px;color:var(--muted,#64748b)}
