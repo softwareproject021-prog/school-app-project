@@ -50,7 +50,7 @@ import { StudentProfileComponent } from './student-profile.component';
         <select [ngModel]="section()" (ngModelChange)="section.set($event); page.set(1)" aria-label="Section"><option value="">Section: All</option>@for (x of sectionOptions(); track x) { <option [value]="x">Section: {{ x }}</option> }</select>
         <select [ngModel]="status()" (ngModelChange)="status.set($event); page.set(1)" aria-label="Status"><option value="">Status: Active</option><option value="PRESENT">Present today</option><option value="ABSENT">Absent today</option><option value="NOT_MARKED">Attendance not marked</option></select></div>
       @if (filtered().length === 0) { <div class="empty">No students match.</div> } @else {
-      <div class="tw"><table><thead><tr><th>Photo</th><th>Roll No</th><th>Name</th><th>Class</th><th>Parent / Guardian</th><th>Phone Number</th><th class="n">Attendance</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+      <div class="tw"><table class="st-t"><thead><tr><th>Photo</th><th>Roll No</th><th>Name</th><th>Class</th><th>Parent / Guardian</th><th>Phone Number</th><th class="n">Attendance</th><th>Status</th><th>Actions</th></tr></thead><tbody>
         @for (s of pageRows(); track s.id) {
           <tr><td>@if (s.thumb) { <img class="st-ph" [src]="s.thumb" [alt]="'Photo of ' + s.name"> } @else { <span class="st-ph st-in" aria-hidden="true">{{ s.name.charAt(0) }}</span> }</td>
             <td>{{ s.roll }}</td><td><b>{{ s.name }}</b></td><td>{{ s.classCode | cls }}</td><td>{{ s.parentName }}</td><td class="mono">{{ s.phone }}</td><td class="n">{{ s.attendancePct == null ? '—' : s.attendancePct + '%' }}</td>
@@ -65,7 +65,7 @@ import { StudentProfileComponent } from './student-profile.component';
     </section>
   @if (viewId(); as vid) { <app-student-profile [id]="vid" (closed)="viewId.set(null)" (edit)="editFromView($event)" (photoChanged)="load()" /> }
   </div>`,
-  styles: [`.st-ph{width:40px;height:40px;border-radius:8px;object-fit:cover;display:inline-flex;align-items:center;justify-content:center;background:#e0e7ff;color:#3730a3;font-weight:700;vertical-align:middle}.lnk{border:0;background:none;color:#1d4ed8;cursor:pointer;padding:0;font:inherit}.lnk:hover{text-decoration:underline}.lnk.bad{color:var(--bad,#b91c1c)}.sep{color:var(--muted,#94a3b8);margin:0 7px}.st-pg{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 4px 2px}.st-pn{display:flex;gap:6px;align-items:center;flex-wrap:wrap}`],
+  styles: [`.st-ph{width:60px;height:60px;border-radius:10px;font-size:22px;object-fit:cover;display:inline-flex;align-items:center;justify-content:center;background:#e0e7ff;color:#3730a3;font-weight:700;vertical-align:middle}.st-t td{padding-top:12px;padding-bottom:12px;font-size:15px}.lnk{border:0;background:none;color:#1d4ed8;cursor:pointer;padding:0;font:inherit}.lnk:hover{text-decoration:underline}.lnk.bad{color:var(--bad,#b91c1c)}.sep{color:var(--muted,#94a3b8);margin:0 7px}.st-pg{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 4px 2px}.st-pn{display:flex;gap:6px;align-items:center;flex-wrap:wrap}`],
 })
 export class StudentsComponent implements OnInit {
   private api = inject(Api); private toast = inject(Toast); private route = inject(ActivatedRoute);
