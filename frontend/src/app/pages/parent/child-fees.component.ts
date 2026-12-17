@@ -45,9 +45,6 @@ export class ChildFeesComponent implements OnInit {
   load() { this.api.get('/fees/mine').subscribe(r => this.d.set(r)); }
   /** Opens the printable pay slip of one receipt; it is the same slip the principal gets. */
   slip(p: any) {
-    const d = this.d(); if (!d) return;
-    const ok = openSlip({ schoolName: d.schoolName, receiptNo: p.receiptNo, date: p.date, amount: p.amount, mode: p.mode, note: p.note, recordedBy: p.recordedBy,
-      studentName: d.studentName, classCode: d.classCode, admissionNo: d.admissionNo, parentName: d.parentName, feeNet: d.feeNet, feePaid: d.feePaid, feeDue: d.feeDue });
-    if (!ok) this.toast.show('Allow pop-ups to open the pay slip');
+    this.api.get<any>('/fees/slip/' + p.id).subscribe({ next: sl => { if (!openSlip(sl)) this.toast.show('Allow pop-ups to open the receipt'); }, error: () => this.toast.show('Could not open the receipt') });
   }
 }
