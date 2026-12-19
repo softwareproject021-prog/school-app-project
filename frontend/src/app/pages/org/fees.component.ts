@@ -142,7 +142,7 @@ import { ClassFeeDialogComponent } from './class-fee-dialog.component';
     <div class="rs-ov" (click)="saved.set(null)"><div class="rs" role="dialog" aria-modal="true" aria-label="Receipt saved" (click)="$event.stopPropagation()">
       <div class="rs-ok" aria-hidden="true">✓</div>
       <h2>Payment received</h2><p class="rs-sub">Receipt {{ sv.receiptNo }} has been saved</p>
-      <dl class="rs-d"><div><dt>Student</dt><dd>{{ sv.name }}</dd></div><div><dt>Receipt no.</dt><dd class="mono">{{ sv.receiptNo }}</dd></div><div class="amt"><dt>Amount received</dt><dd>{{ sv.amount | inr }}</dd></div><div><dt>Pending fee now</dt><dd [class.rs-due]="sv.due > 0">{{ sv.due > 0 ? (sv.due | inr) : 'Fully paid' }}</dd></div></dl>
+      <dl class="rs-d"><div><dt>Student</dt><dd>{{ sv.name }}</dd></div><div><dt>Receipt no.</dt><dd class="mono">{{ sv.receiptNo }}</dd></div><div><dt>Paid for</dt><dd>{{ sv.feeType }}</dd></div><div class="amt"><dt>Amount received</dt><dd>{{ sv.amount | inr }}</dd></div><div><dt>Pending fee now</dt><dd [class.rs-due]="sv.due > 0">{{ sv.due > 0 ? (sv.due | inr) : 'Fully paid' }}</dd></div></dl>
       <p class="rs-note">The parent can see this receipt in their app and has been sent an alert.</p>
       <div class="rs-b"><button class="btn" type="button" (click)="saved.set(null)">Done</button><button class="btn acc" type="button" (click)="viewSlip(sv)">View / print receipt</button></div>
     </div></div> }
@@ -157,6 +157,8 @@ import { ClassFeeDialogComponent } from './class-fee-dialog.component';
         </div>
         <label>Amount received (₹)<input name="ramt" class="amt" type="number" min="1" [max]="r.feeDue" [(ngModel)]="rAmt" inputmode="numeric" required></label>
         <div class="quick"><button type="button" (click)="rAmt = r.feeDue">Full {{ r.feeDue | inr }}</button>@if (r.feeDue > 1) { <button type="button" (click)="rAmt = halfOf(r.feeDue)">Half {{ halfOf(r.feeDue) | inr }}</button> }</div>
+        <label>Fee type<select name="rtype" [(ngModel)]="rType" aria-describedby="rtype-help">@for (t of feeTypes; track t) { <option [value]="t">{{ t }}</option> }</select></label>
+        <p id="rtype-help" class="muted" style="margin:-4px 0 6px;font-size:12px">What this payment is for. It is printed on the receipt.</p>
         <fieldset><legend>Paid by</legend><div class="modes">@for (m of modes; track m.v) { <button type="button" [class.on]="rMode === m.v" (click)="rMode = m.v" [attr.aria-pressed]="rMode === m.v"><span aria-hidden="true">{{ m.i }}</span>{{ m.t }}</button> }</div></fieldset>
         <label>Note (optional)<input name="rnote" [(ngModel)]="rNote" maxlength="200" placeholder="cheque number, bank reference…" autocomplete="off"></label>
         <div class="after" [class.ok]="(r.feeDue - (rAmt || 0)) === 0"><span>Due after this payment</span><b>{{ (r.feeDue - (rAmt || 0)) | inr }}</b></div>
@@ -164,7 +166,7 @@ import { ClassFeeDialogComponent } from './class-fee-dialog.component';
         <div class="acts"><button class="btn" type="button" (click)="closeReceipt()">Cancel</button><button class="btn acc" type="submit" [disabled]="rBusy()">{{ rBusy() ? 'Saving…' : 'Save receipt' }}</button></div>
       </form> }
       @if (rList().length) { <details class="hist" [open]="!(r.feeDue > 0 && isPrincipal())"><summary>Receipts ({{ rList().length }})</summary>
-        <ul>@for (p of rList(); track p.id) { <li><span class="mono">{{ p.receiptNo }}</span><span>{{ p.date }} · {{ p.mode }}</span><b>{{ p.amount | inr }}</b><button class="btn sm" type="button" (click)="viewSlip(p)" [attr.aria-label]="'View receipt ' + p.receiptNo">View</button>
+        <ul>@for (p of rList(); track p.id) { <li><span class="mono">{{ p.receiptNo }}</span><span>{{ p.feeType || 'School fee' }} · {{ p.date }} · {{ p.mode }}</span><b>{{ p.amount | inr }}</b><button class="btn sm" type="button" (click)="viewSlip(p)" [attr.aria-label]="'View receipt ' + p.receiptNo">View</button>
           @if (p.recordedBy) { @if (voidId() === p.id) { <button class="btn sm danger" type="button" (click)="voidReceipt(p)">Yes, cancel</button><button class="btn sm" type="button" (click)="voidId.set(null)">No</button> } @else { <button class="btn sm" type="button" (click)="voidId.set(p.id)">Cancel receipt</button> } }</li> }</ul></details> }
     </div></div>
   }`,
@@ -225,7 +227,7 @@ export class FeesComponent implements OnInit {
   halfOf = (n: number) => Math.ceil(n / 2);
   @HostListener('document:keydown.escape') onEsc() { if (this.saved()) this.saved.set(null); else if (this.rc()) this.closeReceipt(); }
   closeReceipt() { this.rc.set(null); this.rErr.set(''); this.voidId.set(null); }
-  rNo = ''; rAmt = 0; rMode = 'CASH'; rDate = ''; rNote = ''; today = new Date().toISOString().slice(0, 10);
+  rNo = ''; rAmt = 0; rMode = 'CASH'; rType = 'School fee'; feeTypes = ['School fee', 'Tuition fee', 'Admission fee', 'Books fee', 'Transport fee', 'Hostel fee', 'Exam fee', 'Uniform fee', 'Other']; rDate = ''; rNote = ''; today = new Date().toISOString().slice(0, 10);
   ed = signal<any>(null); amt = 0; pct = 0; why = '';
   hs = signal<any>(null); hAmt = 0; hRoom = '';
   max0 = (n: number) => Math.max(0, n);
@@ -252,15 +254,15 @@ export class FeesComponent implements OnInit {
   edit(r: any) { this.rc.set(null); this.hs.set(null); this.ed.set(this.ed()?.studentId === r.studentId ? null : r); this.amt = r.feeDiscount || 0; this.pct = r.feeTotal ? Math.round(this.amt * 1000 / r.feeTotal) / 10 : 0; this.why = r.discountReason || ''; }
   openReceipt(r: any) {
     this.ed.set(null); this.rErr.set(''); this.voidId.set(null);
-    this.rc.set(r); this.rNo = ''; this.rAmt = r.feeDue; this.rMode = 'CASH'; this.rDate = this.today; this.rNote = '';
+    this.rc.set(r); this.rNo = ''; this.rAmt = r.feeDue; this.rMode = 'CASH'; this.rType = 'School fee'; this.rDate = this.today; this.rNote = '';
     this.loadReceipts(r.studentId);
   }
   loadReceipts(id: number) { this.api.get<any[]>('/fees/payments', { studentId: id }).subscribe(l => this.rList.set(l)); }
   saveReceipt() {
     const r = this.rc(); if (!r) return;
     this.rErr.set(''); this.rBusy.set(true);
-    this.api.post<any>('/fees/receipt', { studentId: r.studentId, receiptNo: this.rNo, amount: Number(this.rAmt), mode: this.rMode, date: this.rDate || null, note: this.rNote }).subscribe({
-      next: x => { this.rBusy.set(false); this.closeReceipt(); this.load(); this.saved.set({ id: x.receipt.id, receiptNo: x.receipt.receiptNo, amount: x.receipt.amount, name: r.name, due: x.feeDue }); },
+    this.api.post<any>('/fees/receipt', { studentId: r.studentId, receiptNo: this.rNo, amount: Number(this.rAmt), mode: this.rMode, date: this.rDate || null, note: this.rNote, feeType: this.rType }).subscribe({
+      next: x => { this.rBusy.set(false); this.closeReceipt(); this.load(); this.saved.set({ id: x.receipt.id, receiptNo: x.receipt.receiptNo, amount: x.receipt.amount, feeType: x.receipt.feeType || 'School fee', name: r.name, due: x.feeDue }); },
       error: e => { this.rBusy.set(false); this.rErr.set(errText(e)); } });
   }
   saved = signal<any>(null);

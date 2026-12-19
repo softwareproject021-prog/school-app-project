@@ -1,6 +1,6 @@
 /** What one fee receipt shows. The principal and the parent get the same receipt for the same payment. */
 export interface Slip {
-  schoolName?: string; place?: string; academicYear?: string; receiptNo: string; date: string; amount: number; mode: string; note?: string; recordedBy?: string;
+  schoolName?: string; place?: string; academicYear?: string; receiptNo: string; date: string; amount: number; mode: string; feeType?: string; note?: string; recordedBy?: string;
   studentName: string; classCode: string; admissionNo?: string; parentName?: string;
   feeTotal?: number; feeDiscount?: number; feeNet: number; feePaid: number; feeDue: number;
 }
@@ -46,6 +46,7 @@ tr.tot td{background:#d6e7ff;font-weight:700;font-size:18px}tr.tot td.n{font-siz
 <div><div class="rn"><div class="t">Receipt No.</div><div class="v">${e(p.receiptNo)}</div></div><div class="dt"><i>Date</i><b>${date}</b></div></div></div>
 <div class="fd"><h3>₹ Fee Details</h3><table><thead><tr><th>Fee Type</th><th>Amount (₹)</th></tr></thead><tbody>
 <tr><td>School Fee</td><td class="n">${inr(total)}</td></tr><tr><td>Discount</td><td class="n">${inr(p.feeDiscount ?? 0)}</td></tr>
+<tr><td>Received for</td><td class="n">${e(p.feeType || 'School fee')}</td></tr>
 <tr class="tot"><td>Total Amount Received</td><td class="n">${inr(p.amount)}</td></tr>
 <tr class="sub"><td>Paid so far (after discount ${inr(p.feeNet)})</td><td class="n">${inr(p.feePaid)}</td></tr><tr class="sub"><td>Pending</td><td class="n">${inr(p.feeDue)}</td></tr></tbody></table></div>
 <div class="st ${paid ? '' : 'part'}"><span class="tk">${paid ? '✓' : '!'}</span><span>Payment Status : <b>${paid ? 'PAID' : 'PART PAID'}</b></span></div>
