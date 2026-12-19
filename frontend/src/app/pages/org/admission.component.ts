@@ -3,14 +3,16 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Api, errText } from '../../core/api.service';
 import { ClassPipe, InrPipe } from '../../core/format';
+import { BulkImportComponent } from './bulk-import.component';
 
 /** The admission form: student and parent details, tuition fee, transport fee, discount, and an optional first payment taken at the office. */
 @Component({
-  selector: 'app-admission', standalone: true, imports: [FormsModule, RouterLink, ClassPipe, InrPipe],
+  selector: 'app-admission', standalone: true, imports: [FormsModule, RouterLink, ClassPipe, InrPipe, BulkImportComponent],
   template: `
   <div class="head"><div><h1>New admission</h1><p class="sub">Enrol a student, set the tuition, transport and hostel fee, and take the first payment if the parent pays at the office.</p></div></div>
   <div class="stack">
-    @if (done(); as r) {
+    <div class="seg adm-tabs" role="tablist" aria-label="How to add students"><button type="button" role="tab" [attr.aria-selected]="mode() === 'one'" [class.on]="mode() === 'one'" (click)="mode.set('one')">Add one student</button><button type="button" role="tab" [attr.aria-selected]="mode() === 'bulk'" [class.on]="mode() === 'bulk'" (click)="mode.set('bulk')">Import a class from Excel / CSV</button></div>
+    @if (mode() === 'bulk') { <app-bulk-import [classes]="classes()" /> } @else { @if (done(); as r) {
       <section class="panel"><div class="ph"><h2>Admission complete</h2><span class="pill good">{{ r.admissionNo }}</span></div>
         <div class="kpis"><div class="kpi"><div class="l">Class · Roll</div><div class="v">{{ r.classCode | cls }} · {{ r.roll }}</div></div>
           <div class="kpi"><div class="l">Tuition fee</div><div class="v">{{ r.tuitionFee | inr }}</div></div>
@@ -68,11 +70,13 @@ import { ClassPipe, InrPipe } from '../../core/format';
         </div>
         <div class="bar" style="margin-top:12px"><button class="btn pri" type="submit" [disabled]="busy()">{{ busy() ? 'Admitting…' : 'Admit student' }}</button></div>
       </section>
-    </form> }
+    </form> } }
   </div>`,
+  styles: [`.adm-tabs{align-self:flex-start;padding:3px;background:var(--sunk);border-radius:12px}.adm-tabs button{padding:9px 16px;font-size:14px;border-radius:9px}.adm-tabs button.on{background:#1e5fc6;color:#fff}`],
 })
 export class AdmissionComponent implements OnInit {
   private api = inject(Api);
+  mode = signal<'one' | 'bulk'>('one');
   classes = signal<any[]>([]); buses = signal<any[]>([]); done = signal<any>(null); error = signal(''); busy = signal(false);
   blood = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
   today = new Date().toISOString().slice(0, 10);
