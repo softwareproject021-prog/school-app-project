@@ -25,6 +25,7 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: '**/package-lock.json' }
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
       - name: Install and sync
         run: |
           (npm ci && (cd frontend && npm ci && npm run build) && npx cap sync android) > "$RUNNER_TEMP/install.log" 2>&1 || {
@@ -35,11 +36,17 @@ jobs:
       - name: Test APK
         run: |
           cd android
-          ./gradlew assembleDebug --console=plain > "$RUNNER_TEMP/gradle.log" 2>&1 || {
+          # Maven Central sometimes answers 429 (too many requests) to GitHub's machines, so try up to 3 times.
+          for try in 1 2 3; do
+            ./gradlew assembleDebug --console=plain > "$RUNNER_TEMP/gradle.log" 2>&1 && ok=1 && break
+            ok=0; echo "Gradle attempt $try failed"; grep -q "429\|Could not resolve\|Could not GET" "$RUNNER_TEMP/gradle.log" || break
+            sleep $((try * 45))
+          done
+          if [ "$ok" != 1 ]; then
             tail -n 80 "$RUNNER_TEMP/gradle.log"
             echo "::error title=Gradle failed::$(grep -E 'FAILURE|What went wrong|error:|Could not|not found|License|SDK' -A2 "$RUNNER_TEMP/gradle.log" | head -c 1400 | sed ':a;N;$!ba;s/\n/ | /g')"
             exit 1
-          }
+          fi
       - uses: actions/upload-artifact@v5
         with: { name: campus1cloud-debug-apk, path: android/app/build/outputs/apk/debug/app-debug.apk }
       - name: Signed Play Store bundle
@@ -53,7 +60,8 @@ jobs:
           test -n "$KEYSTORE_B64" || { echo "Add the signing secrets first (docs/PLAY_STORE.md)"; exit 1; }
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
           export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
-          cd android && ./gradlew bundleRelease
+          cd android
+          for try in 1 2 3; do ./gradlew bundleRelease && exit 0; echo "Attempt $try failed"; sleep $((try * 45)); done; exit 1
       - uses: actions/upload-artifact@v5
         if: startsWith(github.ref, 'refs/tags/v') || inputs.release
         with: { name: campus1cloud-release-aab, path: android/app/build/outputs/bundle/release/app-release.aab }
