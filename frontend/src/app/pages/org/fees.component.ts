@@ -155,10 +155,10 @@ import { ClassFeeDialogComponent } from './class-fee-dialog.component';
           <label>Receipt number<input name="rno" [(ngModel)]="rNo" maxlength="30" placeholder="from the paper receipt" autocomplete="off" required></label>
           <label>Date<input name="rdate" type="date" [(ngModel)]="rDate" [max]="today"></label>
         </div>
-        <label>Amount received (₹)<input name="ramt" class="amt" type="number" min="1" [max]="r.feeDue" [(ngModel)]="rAmt" inputmode="numeric" required></label>
-        <div class="quick"><button type="button" (click)="rAmt = r.feeDue">Full {{ r.feeDue | inr }}</button>@if (r.feeDue > 1) { <button type="button" (click)="rAmt = halfOf(r.feeDue)">Half {{ halfOf(r.feeDue) | inr }}</button> }</div>
-        <label>Fee type<select name="rtype" [(ngModel)]="rType" aria-describedby="rtype-help">@for (t of feeTypes; track t) { <option [value]="t">{{ t }}</option> }</select></label>
-        <p id="rtype-help" class="muted" style="margin:-4px 0 6px;font-size:12px">What this payment is for. It is printed on the receipt.</p>
+        <label>Amount received (₹)<input name="ramt" class="amt" type="number" min="1" [max]="pendingOf(r)" [(ngModel)]="rAmt" inputmode="numeric" required></label>
+        <div class="quick"><button type="button" (click)="rAmt = pendingOf(r)">Full {{ pendingOf(r) | inr }}</button>@if (pendingOf(r) > 1) { <button type="button" (click)="rAmt = halfOf(pendingOf(r))">Half {{ halfOf(pendingOf(r)) | inr }}</button> }</div>
+        <label>Fee type<select name="rtype" [(ngModel)]="rType" (ngModelChange)="typeChanged(r)" aria-describedby="rtype-help">@for (t of typeOptions(); track t.type) { <option [value]="t.type" [disabled]="t.pending === 0">{{ t.type }}@if (t.pending == null) { } @else if (t.pending === 0) { — Paid ✓ ({{ t.total | inr }}) } @else { — {{ t.pending | inr }} due@if (t.paid > 0) { (paid {{ t.paid | inr }} of {{ t.total | inr }}) } }</option> }</select></label>
+        <p id="rtype-help" class="muted" style="margin:-4px 0 6px;font-size:12px">Each fee shows what is still due, or Paid when it is cleared. You can take at most the amount due for the type you choose. It is printed on the receipt.</p>
         <fieldset><legend>Paid by</legend><div class="modes">@for (m of modes; track m.v) { <button type="button" [class.on]="rMode === m.v" (click)="rMode = m.v" [attr.aria-pressed]="rMode === m.v"><span aria-hidden="true">{{ m.i }}</span>{{ m.t }}</button> }</div></fieldset>
         <label>Note (optional)<input name="rnote" [(ngModel)]="rNote" maxlength="200" placeholder="cheque number, bank reference…" autocomplete="off"></label>
         <div class="after" [class.ok]="(r.feeDue - (rAmt || 0)) === 0"><span>Due after this payment</span><b>{{ (r.feeDue - (rAmt || 0)) | inr }}</b></div>
@@ -227,7 +227,7 @@ export class FeesComponent implements OnInit {
   halfOf = (n: number) => Math.ceil(n / 2);
   @HostListener('document:keydown.escape') onEsc() { if (this.saved()) this.saved.set(null); else if (this.rc()) this.closeReceipt(); }
   closeReceipt() { this.rc.set(null); this.rErr.set(''); this.voidId.set(null); }
-  rNo = ''; rAmt = 0; rMode = 'CASH'; rType = 'School fee'; feeTypes = ['School fee', 'Tuition fee', 'Admission fee', 'Books fee', 'Transport fee', 'Hostel fee', 'Exam fee', 'Uniform fee', 'Other']; rDate = ''; rNote = ''; today = new Date().toISOString().slice(0, 10);
+  rNo = ''; rAmt = 0; rMode = 'CASH'; rType = 'School fee'; parts = signal<any[] | null>(null); feeTypes = ['School fee', 'Tuition fee', 'Admission fee', 'Books fee', 'Transport fee', 'Hostel fee', 'Exam fee', 'Uniform fee', 'Other']; rDate = ''; rNote = ''; today = new Date().toISOString().slice(0, 10);
   ed = signal<any>(null); amt = 0; pct = 0; why = '';
   hs = signal<any>(null); hAmt = 0; hRoom = '';
   max0 = (n: number) => Math.max(0, n);
@@ -254,9 +254,15 @@ export class FeesComponent implements OnInit {
   edit(r: any) { this.rc.set(null); this.hs.set(null); this.ed.set(this.ed()?.studentId === r.studentId ? null : r); this.amt = r.feeDiscount || 0; this.pct = r.feeTotal ? Math.round(this.amt * 1000 / r.feeTotal) / 10 : 0; this.why = r.discountReason || ''; }
   openReceipt(r: any) {
     this.ed.set(null); this.rErr.set(''); this.voidId.set(null);
-    this.rc.set(r); this.rNo = ''; this.rAmt = r.feeDue; this.rMode = 'CASH'; this.rType = 'School fee'; this.rDate = this.today; this.rNote = '';
+    this.rc.set(r); this.rNo = ''; this.rAmt = r.feeDue; this.rMode = 'CASH'; this.rType = 'School fee'; this.rDate = this.today; this.rNote = ''; this.parts.set(null);
+    this.api.get<any>('/fees/pending/' + r.studentId).subscribe({ next: x => { const all = x.types || []; const open = all.filter((t: any) => t.pending > 0); this.parts.set(all); if (open.length) { this.rType = open[0].type; this.rAmt = open[0].pending; } }, error: () => this.parts.set([]) });
     this.loadReceipts(r.studentId);
   }
+  /** The student's fee types with what is due or paid for each (the plain list if the split could not be loaded). */
+  typeOptions() { const p = this.parts(); return p && p.length ? p : this.feeTypes.map(type => ({ type, pending: null })); }
+  /** The most that can be taken for the chosen fee type. */
+  pendingOf(r: any): number { const t = (this.parts() || []).find((x: any) => x.type === this.rType); return t ? t.pending : r.feeDue; }
+  typeChanged(r: any) { this.rAmt = this.pendingOf(r); }
   loadReceipts(id: number) { this.api.get<any[]>('/fees/payments', { studentId: id }).subscribe(l => this.rList.set(l)); }
   saveReceipt() {
     const r = this.rc(); if (!r) return;
