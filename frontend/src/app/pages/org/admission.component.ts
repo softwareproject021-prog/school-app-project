@@ -12,7 +12,7 @@ import { BulkImportComponent } from './bulk-import.component';
   <div class="head"><div><h1>New admission</h1><p class="sub">Enrol a student, set the tuition, transport and hostel fee, and take the first payment if the parent pays at the office.</p></div></div>
   <div class="stack">
     <div class="seg adm-tabs" role="tablist" aria-label="How to add students"><button type="button" role="tab" [attr.aria-selected]="mode() === 'one'" [class.on]="mode() === 'one'" (click)="mode.set('one')">Add one student</button><button type="button" role="tab" [attr.aria-selected]="mode() === 'bulk'" [class.on]="mode() === 'bulk'" (click)="mode.set('bulk')">Import a class from Excel / CSV</button></div>
-    @if (mode() === 'bulk') { <app-bulk-import [classes]="classes()" /> } @else { @if (done(); as r) {
+    @if (mode() === 'bulk') { <app-bulk-import [classes]="classes()" [buses]="buses()" /> } @else { @if (done(); as r) {
       <section class="panel"><div class="ph"><h2>Admission complete</h2><span class="pill good">{{ r.admissionNo }}</span></div>
         <div class="kpis"><div class="kpi"><div class="l">Class · Roll</div><div class="v">{{ r.classCode | cls }} · {{ r.roll }}</div></div>
           <div class="kpi"><div class="l">Tuition fee</div><div class="v">{{ r.tuitionFee | inr }}</div></div>

@@ -7,7 +7,7 @@ import { inject } from '@angular/core';
 
 /** One student row, with the sheet's own row number (row 1 is the header). */
 interface Row { uid: number; line: number; name: string; parentName: string; phone: string; dob: string; gender: string; bloodGroup: string; category: string; aadhaarNo: string; email: string;
-  address: string; altPhone: string; fatherOccupation: string; motherName: string; motherOccupation: string; classCode: string; problem?: string; }
+  address: string; altPhone: string; fatherOccupation: string; motherName: string; motherOccupation: string; busRoute: string; classCode: string; problem?: string; }
 
 /** Header of each column, as written in the template, and the other spellings that are accepted. */
 const COLS: { key: keyof Row; head: string; names: string[] }[] = [
@@ -25,6 +25,7 @@ const COLS: { key: keyof Row; head: string; names: string[] }[] = [
   { key: 'fatherOccupation', head: "Father's Occupation", names: ['fathersoccupation', 'fatheroccupation', 'fathersguardiansoccupation', 'guardianoccupation'] },
   { key: 'motherName', head: "Mother's Name", names: ['mothersname', 'mothername'] },
   { key: 'motherOccupation', head: "Mother's Occupation", names: ['mothersoccupation', 'motheroccupation'] },
+  { key: 'busRoute', head: 'Bus Route', names: ['busroute', 'bus', 'transport', 'busnumber'] },
   { key: 'classCode', head: 'Class', names: ['class', 'classcode', 'grade'] },
 ];
 const norm = (v: any) => String(v ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -66,7 +67,8 @@ function isoDate(v: any): string {
   <section class="panel"><div class="ph"><h2>Import a class from Excel or CSV</h2></div>
     <ol class="bi-steps">
       <li><span class="n">1</span><div><b>Choose the class</b><p class="muted">Every student in the sheet is added to this class.</p>
-        <select [(ngModel)]="classCode" name="bcls" (ngModelChange)="clear()" aria-label="Class for the upload"><option value="" disabled>Choose a class</option>@for (c of classes(); track c.code) { <option [value]="c.code">Class {{ c.code }}</option> }</select></div></li>
+        <select [(ngModel)]="classCode" name="bcls" (ngModelChange)="clear()" aria-label="Class for the upload"><option value="" disabled>Choose a class</option>@for (c of classes(); track c.code) { <option [value]="c.code">Class {{ c.code }}</option> }</select>
+        @if (feeNote(); as n) { <p class="bi-fee">Every student gets this class's fees automatically: tuition ₹{{ n.c.fee || 0 }}@if (n.c.booksFee) { + books ₹{{ n.c.booksFee }} }@if (n.c.hostelFee) { + hostel ₹{{ n.c.hostelFee }} }@if (n.c.busFee) { + class bus ₹{{ n.c.busFee }} } = <b>₹{{ n.t }}</b> a year. A bus chosen for a student replaces the class bus fee.</p> }</div></li>
       <li><span class="n">2</span><div><b>Get the sheet</b><p class="muted">Download the template, fill one row per student, then save it as Excel (.xlsx) or CSV.</p>
         <button class="btn" type="button" (click)="template()">⬇ Download template</button></div></li>
       <li><span class="n">3</span><div><b>Upload it</b><p class="muted">Columns: Student Name, Parent Name and Parent Phone are required. The rest are optional.</p>
@@ -83,7 +85,7 @@ function isoDate(v: any): string {
       @if (serverErrors().length) { <div class="err" role="alert"><b>Nobody was added. Fix these rows and upload again:</b><ul>@for (e of serverErrors(); track e.row) { <li>Row {{ e.row }}{{ e.name ? ' (' + e.name + ')' : '' }}: {{ e.message }}</li> }</ul></div> }
       <div class="bi-tools"><p class="muted" style="margin:0;font-size:13px">Missing something? Type it into the row below. Nothing is saved until you click Import.</p>
         <span class="bar" style="margin:0"><label class="bi-only"><input type="checkbox" [(ngModel)]="onlyBad" name="obad" [disabled]="!bad()"> Show only rows to fix</label><button class="btn sm" type="button" (click)="addRow()">+ Add a student</button></span></div>
-      <div class="tw bi-tw"><table class="tbl bi-tbl"><thead><tr><th>Row</th><th>Student name *</th><th>Parent name *</th><th>Parent phone *</th><th>Date of birth</th><th>Gender</th><th>Email</th><th>Status</th><th><span class="sr">Remove</span></th></tr></thead><tbody>
+      <div class="tw bi-tw"><table class="tbl bi-tbl"><thead><tr><th>Row</th><th>Student name *</th><th>Parent name *</th><th>Parent phone *</th><th>Date of birth</th><th>Gender</th><th>Email</th><th>Bus</th><th>Status</th><th><span class="sr">Remove</span></th></tr></thead><tbody>
         @for (r of shown(); track r.uid) { <tr [class.bi-bad]="r.problem">
           <td>{{ r.line || 'new' }}</td>
           <td><input [(ngModel)]="r.name" [name]="'n' + r.uid" (ngModelChange)="touch()" [class.miss]="!r.name.trim()" aria-label="Student name" maxlength="60" placeholder="required"></td>
@@ -92,6 +94,7 @@ function isoDate(v: any): string {
           <td><input type="date" [(ngModel)]="r.dob" [name]="'d' + r.uid" (ngModelChange)="touch()" aria-label="Date of birth"></td>
           <td><select [(ngModel)]="r.gender" [name]="'g' + r.uid" (ngModelChange)="touch()" aria-label="Gender"><option value="">—</option><option>Male</option><option>Female</option><option>Other</option>@if (r.gender && !['Male','Female','Other'].includes(r.gender)) { <option [value]="r.gender">{{ r.gender }}</option> }</select></td>
           <td><input type="email" [(ngModel)]="r.email" [name]="'e' + r.uid" (ngModelChange)="touch()" [class.miss]="!!r.email && !EMAIL_OK.test(r.email.trim())" aria-label="Email" maxlength="80" placeholder="optional"></td>
+          <td><select [(ngModel)]="r.busRoute" [name]="'b' + r.uid" (ngModelChange)="touch()" aria-label="Bus"><option value="">Class default</option>@for (b of buses(); track b.id) { <option [value]="b.code">{{ b.code }} · {{ b.name }} (₹{{ b.fee }})</option> }@if (r.busRoute && !busKnown(r.busRoute)) { <option [value]="r.busRoute">{{ r.busRoute }}</option> }</select></td>
           <td>@if (r.problem) { <span class="pill bad">{{ r.problem }}</span> } @else { <span class="pill good">OK</span> }</td>
           <td><button class="btn sm" type="button" (click)="remove(r)" [attr.aria-label]="'Remove row ' + (r.line || 'new')">✕</button></td></tr> }
       </tbody></table></div>
@@ -108,11 +111,13 @@ function isoDate(v: any): string {
     .bi-bad td{background:var(--bad-soft)}.bi-done{text-align:center;padding:34px 16px}.bi-tick{width:72px;height:72px;border-radius:50%;background:#e4f5ea;color:#17703c;font-size:40px;line-height:72px;margin:0 auto 10px}
     .err ul{margin:6px 0 0;padding-left:20px}
     .bi-tools{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center;margin-bottom:10px}.bi-only{display:inline-flex;gap:6px;align-items:center;font-size:13px;text-transform:none;letter-spacing:0;color:var(--ink,#16233b)}
-    .bi-tw{max-height:440px;overflow:auto}.bi-tbl input,.bi-tbl select{width:100%;min-width:110px;padding:6px 8px;font-size:14px}.bi-tbl input.miss{border-color:#d93f3f;background:#fff5f4}.bi-tbl td{vertical-align:middle}
+    .bi-tw{max-height:440px;overflow:auto}.bi-tbl input,.bi-tbl select{width:100%;min-width:92px;padding:6px 8px;font-size:14px}.bi-tbl input.miss{border-color:#d93f3f;background:#fff5f4}.bi-tbl td{vertical-align:middle}
+    .bi-fee{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:#eef5ff;color:#16417c;font-size:13px;max-width:560px}
     .sr{position:absolute;left:-9999px}`],
 })
 export class BulkImportComponent {
-  classes = input<any[]>([]);
+  classes = input<any[]>([]); buses = input<any[]>([]);
+  feeNote() { const c = this.classes().find(x => x.code === this.classCode); if (!c) return null; const t = (c.fee || 0) + (c.booksFee || 0) + (c.hostelFee || 0) + (c.busFee || 0); return { c, t }; }
   private api = inject(Api);
   classCode = ''; file = signal(''); over = signal(false); busy = signal(false); sending = signal(false); error = signal('');
   rows = signal<Row[]>([]); serverErrors = signal<any[]>([]); result = signal<any>(null);
@@ -128,12 +133,14 @@ export class BulkImportComponent {
     if (r.dob && !/^\d{4}-\d{2}-\d{2}$/.test(r.dob)) return 'Pick the date of birth again';
     if (r.dob && r.dob >= new Date().toISOString().slice(0, 10)) return 'Date of birth must be in the past';
     if (r.email && !this.EMAIL_OK.test(r.email.trim())) return 'Email is not valid';
+    if (r.busRoute && !this.busKnown(r.busRoute)) return 'Bus "' + r.busRoute + '" is not one of the school buses';
     if (r.classCode && r.classCode.toLowerCase() !== this.classCode.toLowerCase()) return 'This row is for class ' + r.classCode;
     return undefined;
   }
   /** Called after any typing in a row: re-checks every row and refreshes the counts. */
   touch() { this.serverErrors.set([]); this.rows.update(a => { a.forEach(r => r.problem = this.check(r)); if (!this.bad()) this.onlyBad = false; return [...a]; }); }
-  addRow() { const r: Row = { uid: ++this.uid, line: 0, name: '', parentName: '', phone: '', dob: '', gender: '', bloodGroup: '', category: '', aadhaarNo: '', email: '', address: '', altPhone: '', fatherOccupation: '', motherName: '', motherOccupation: '', classCode: '' };
+  busKnown(v: string) { const q = (v || '').trim().toLowerCase(); return this.buses().some(b => String(b.code).toLowerCase() === q || String(b.name).toLowerCase() === q); }
+  addRow() { const r: Row = { uid: ++this.uid, line: 0, name: '', parentName: '', phone: '', dob: '', gender: '', bloodGroup: '', category: '', aadhaarNo: '', email: '', address: '', altPhone: '', fatherOccupation: '', motherName: '', motherOccupation: '', busRoute: '', classCode: '' };
     this.onlyBad = false; this.rows.update(a => [r, ...a]); this.touch(); }
   remove(r: Row) { this.rows.update(a => a.filter(x => x !== r)); this.touch(); }
 
