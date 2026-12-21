@@ -155,13 +155,13 @@ import { ClassFeeDialogComponent } from './class-fee-dialog.component';
           <label>Receipt number<input name="rno" [(ngModel)]="rNo" maxlength="30" placeholder="from the paper receipt" autocomplete="off" required></label>
           <label>Date<input name="rdate" type="date" [(ngModel)]="rDate" [max]="today"></label>
         </div>
+        <label>Fee type<select name="rtype" [(ngModel)]="rType" (ngModelChange)="typeChanged(r)">@for (t of typeOptions(); track t.type) { <option [value]="t.type" [disabled]="t.pending === 0">{{ t.type }}@if (t.pending == null) { } @else if (t.pending === 0) { — Paid ✓ } @else { — {{ t.pending | inr }} due }</option> }</select></label>
+        @if (curType(); as t) { <div class="ftbox" [class.done]="t.pending === 0"><span>Fee amount (for {{ t.type }})</span><b>{{ t.total | inr }}</b>@if (t.paid > 0) { <small>Paid {{ t.paid | inr }} · Due {{ t.pending | inr }}</small> }</div> }
         <label>Amount received (₹)<input name="ramt" class="amt" type="number" min="1" [max]="pendingOf(r)" [(ngModel)]="rAmt" inputmode="numeric" required></label>
-        <div class="quick"><button type="button" (click)="rAmt = pendingOf(r)">Full {{ pendingOf(r) | inr }}</button>@if (pendingOf(r) > 1) { <button type="button" (click)="rAmt = halfOf(pendingOf(r))">Half {{ halfOf(pendingOf(r)) | inr }}</button> }</div>
-        <label>Fee type<select name="rtype" [(ngModel)]="rType" (ngModelChange)="typeChanged(r)" aria-describedby="rtype-help">@for (t of typeOptions(); track t.type) { <option [value]="t.type" [disabled]="t.pending === 0">{{ t.type }}@if (t.pending == null) { } @else if (t.pending === 0) { — Paid ✓ ({{ t.total | inr }}) } @else { — {{ t.pending | inr }} due@if (t.paid > 0) { (paid {{ t.paid | inr }} of {{ t.total | inr }}) } }</option> }</select></label>
-        <p id="rtype-help" class="muted" style="margin:-4px 0 6px;font-size:12px">Each fee shows what is still due, or Paid when it is cleared. You can take at most the amount due for the type you choose. It is printed on the receipt.</p>
+        <div class="bal ok"><span>Remaining balance for {{ rType }}</span><b>{{ left(pendingOf(r)) | inr }}</b></div>
+        <div class="bal tot"><span>Total balance (all fee types)</span><b>{{ left(r.feeDue) | inr }}</b></div>
         <fieldset><legend>Paid by</legend><div class="modes">@for (m of modes; track m.v) { <button type="button" [class.on]="rMode === m.v" (click)="rMode = m.v" [attr.aria-pressed]="rMode === m.v"><span aria-hidden="true">{{ m.i }}</span>{{ m.t }}</button> }</div></fieldset>
         <label>Note (optional)<input name="rnote" [(ngModel)]="rNote" maxlength="200" placeholder="cheque number, bank reference…" autocomplete="off"></label>
-        <div class="after" [class.ok]="(r.feeDue - (rAmt || 0)) === 0"><span>Due after this payment</span><b>{{ (r.feeDue - (rAmt || 0)) | inr }}</b></div>
         @if (rErr()) { <div class="err" role="alert">{{ rErr() }}</div> }
         <div class="acts"><button class="btn" type="button" (click)="closeReceipt()">Cancel</button><button class="btn acc" type="submit" [disabled]="rBusy()">{{ rBusy() ? 'Saving…' : 'Save receipt' }}</button></div>
       </form> }
@@ -206,6 +206,8 @@ import { ClassFeeDialogComponent } from './class-fee-dialog.component';
     .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(82px,1fr));gap:8px}
     .modes button{display:flex;align-items:center;justify-content:center;gap:5px;padding:9px 6px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;font-weight:600;font-size:13px}
     .modes button.on{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 10%,var(--surface));color:var(--brand)}
+    .ftbox{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;justify-content:space-between;margin:8px 0 12px;padding:10px 14px;border:1px solid #bcd3f2;border-radius:10px;background:linear-gradient(90deg,#eaf2ff,#f4f8ff);color:#16417c;font-size:14px}.ftbox b{font-size:20px}.ftbox small{flex-basis:100%;color:#486a99}.ftbox.done{background:#eef8f0;border-color:#b9dfc2;color:#1c6b36}
+    .bal{display:flex;justify-content:space-between;align-items:center;margin:8px 0;padding:10px 14px;border-radius:10px;font-size:14px}.bal b{font-size:19px}.bal.ok{background:#eaf8ee;border:1px solid #b9dfc2;color:#1c6b36}.bal.tot{background:#f1ecfb;border:1px solid #d3c6f0;color:#4a2f8f}.bal.tot b{color:#b3261e}
     .after{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-radius:12px;background:var(--warn-soft);color:var(--warn)}.after b{font:700 18px var(--mono)}.after.ok{background:var(--good-soft);color:var(--good)}
     .acts{display:flex;gap:10px;justify-content:flex-end}.acts .btn{min-width:110px}
     .hist{padding:0 18px 16px}.hist summary{cursor:pointer;font-weight:600;color:var(--muted);font-size:13px}.hist ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
@@ -262,6 +264,8 @@ export class FeesComponent implements OnInit {
   typeOptions() { const p = this.parts(); return p && p.length ? p : this.feeTypes.map(type => ({ type, pending: null })); }
   /** The most that can be taken for the chosen fee type. */
   pendingOf(r: any): number { const t = (this.parts() || []).find((x: any) => x.type === this.rType); return t ? t.pending : r.feeDue; }
+  left(n: number) { return Math.max(0, n - (Number(this.rAmt) || 0)); }
+  curType() { return (this.parts() || []).find((x: any) => x.type === this.rType) || null; }
   typeChanged(r: any) { this.rAmt = this.pendingOf(r); }
   loadReceipts(id: number) { this.api.get<any[]>('/fees/payments', { studentId: id }).subscribe(l => this.rList.set(l)); }
   saveReceipt() {

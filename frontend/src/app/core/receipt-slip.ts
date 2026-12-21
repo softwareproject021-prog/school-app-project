@@ -2,7 +2,7 @@
 export interface Slip {
   schoolName?: string; place?: string; academicYear?: string; receiptNo: string; date: string; amount: number; mode: string; feeType?: string; note?: string; recordedBy?: string;
   studentName: string; classCode: string; admissionNo?: string; parentName?: string;
-  feeTotal?: number; feeDiscount?: number; feeNet: number; feePaid: number; feeDue: number;
+  feeTotal?: number; feeDiscount?: number; feeNet: number; feePaid: number; feeDue: number; balanceFor?: string; typeBalance?: number;
 }
 
 /** Opens the printable fee receipt in a new tab (Print also saves it as a PDF). Returns false when the browser blocked the pop-up. */
@@ -48,7 +48,7 @@ tr.tot td{background:#d6e7ff;font-weight:700;font-size:18px}tr.tot td.n{font-siz
 <tr><td>School Fee</td><td class="n">${inr(total)}</td></tr><tr><td>Discount</td><td class="n">${inr(p.feeDiscount ?? 0)}</td></tr>
 <tr><td>Received for</td><td class="n">${e(p.feeType || 'School fee')}</td></tr>
 <tr class="tot"><td>Total Amount Received</td><td class="n">${inr(p.amount)}</td></tr>
-<tr class="sub"><td>Paid so far (after discount ${inr(p.feeNet)})</td><td class="n">${inr(p.feePaid)}</td></tr><tr class="sub"><td>Pending</td><td class="n">${inr(p.feeDue)}</td></tr></tbody></table></div>
+<tr class="sub"><td>Paid so far (after discount ${inr(p.feeNet)})</td><td class="n">${inr(p.feePaid)}</td></tr>${p.typeBalance != null ? `<tr class="sub"><td>Balance for ${e(p.balanceFor || 'School fee')}</td><td class="n">${inr(p.typeBalance)}</td></tr>` : ''}<tr class="sub"><td>Total balance (all fee types)</td><td class="n">${inr(p.feeDue)}</td></tr></tbody></table></div>
 <div class="st ${paid ? '' : 'part'}"><span class="tk">${paid ? '✓' : '!'}</span><span>Payment Status : <b>${paid ? 'PAID' : 'PART PAID'}</b></span></div>
 <div class="ty">Thank you for your payment!<small>Education Builds a Better Tomorrow</small></div>
 <div class="ft"><div class="seal">${seal}${p.place ? '<br>' + e(p.place.toUpperCase()) : ''}</div><div class="bt"><button type="button" onclick="window.print()">⬇ Download PDF</button><button type="button" onclick="window.print()">🖨 Print</button></div></div>
