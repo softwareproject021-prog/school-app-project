@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
+import { ClassPhotos } from '../../core/class-photos';
 import { Api, errText } from '../../core/api.service';
 import { Auth } from '../../core/auth.service';
 import { Toast } from '../../core/toast.service';
@@ -9,7 +10,7 @@ import { longToday } from '../../core/dates';
 
 @Component({
   selector: 'app-attendance', standalone: true, imports: [FormsModule, ClassPipe],
-  styles: [`
+  styles: [`.avimg{object-fit:cover;padding:0}
     .atop{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
     .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 8px}
     .stat{border-radius:14px;padding:12px 14px;background:var(--sunk);border:1px solid var(--line)}
@@ -57,7 +58,7 @@ import { longToday } from '../../core/dates';
       </div>
       <div class="grid">@for (st of shown(); track st.id) {
         <div class="card" [class.abs]="absent().has(st.id)">
-          <span class="av" aria-hidden="true">{{ initials(st.name) }}</span>
+          @if (ph.map()[st.id]; as t) { <img class="av avimg" [src]="t" [alt]="'Photo of ' + st.name"> } @else { <span class="av" aria-hidden="true">{{ initials(st.name) }}</span> }
           <div class="awho"><b>{{ st.name }}</b><span>Roll {{ st.roll < 10 ? '0' + st.roll : st.roll }} · {{ absent().has(st.id) ? 'Absent' : 'Present' }}</span></div>
           <div class="tg"><button class="yes" [class.on]="!absent().has(st.id)" (click)="mark(st.id, false)" [attr.aria-label]="st.name + ' present'" [attr.aria-pressed]="!absent().has(st.id)">P</button><button class="no" [class.on]="absent().has(st.id)" (click)="mark(st.id, true)" [attr.aria-label]="st.name + ' absent'" [attr.aria-pressed]="absent().has(st.id)">A</button></div>
         </div> }</div>
@@ -83,8 +84,10 @@ export class AttendanceComponent implements OnInit {
     if (this.auth.effectiveRole() === 'TEACHER') this.api.get('/portal/teacher').subscribe({ next: p => done(p.myClasses), error: e => this.error.set(errText(e)) });
     else this.api.get<any[]>('/school/classes').subscribe({ next: c => done(c.map(x => x.code)), error: e => this.error.set(errText(e)) });
   }
+  ph = inject(ClassPhotos);
   load() {
     if (!this.classCode) return;
+    this.ph.load(this.classCode);
     this.api.get('/attendance', { classCode: this.classCode }).subscribe({
       next: s => { this.q = ''; this.sheet.set(s); this.absent.set(new Set<number>(s.students.filter((x: any) => x.absent).map((x: any) => x.id))); this.error.set(''); },
       error: e => this.error.set(errText(e)) });

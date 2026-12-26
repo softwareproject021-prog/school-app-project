@@ -9,7 +9,7 @@ import { StudentProfileComponent } from '../org/student-profile.component';
 
 /** A teacher adds students of the classes they teach and invites their parents. */
 @Component({
-  selector: 'app-my-students', standalone: true, imports: [FormsModule, ClassPipe, RouterLink, StudentProfileComponent],
+  selector: 'app-my-students', standalone: true, styles: [`.mph{width:32px;height:32px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px}`], imports: [FormsModule, ClassPipe, RouterLink, StudentProfileComponent],
   template: `
   <div class="head"><div><h1>My students</h1><p class="sub">Add a student and invite their parent to the app. You can add to the classes you teach.</p></div></div>
   <div class="stack">
@@ -29,7 +29,7 @@ import { StudentProfileComponent } from '../org/student-profile.component';
     </section>
     <section class="panel"><div class="ph"><h2>Students in my classes</h2></div>
       <div class="tw"><table><thead><tr><th>Class</th><th class="n">Roll</th><th>Name</th><th>Parent</th><th>Parent phone</th><th></th></tr></thead><tbody>
-        @for (s of students(); track s.id) { <tr><td>{{ s.classCode | cls }}</td><td class="n">{{ s.roll }}</td><td><b>{{ s.name }}</b></td><td>{{ s.parentName }}</td><td class="mono">{{ s.phone }}</td><td>@if (ctClasses().includes(s.classCode)) { <button class="btn sm" type="button" (click)="viewId.set(s.id)" [attr.aria-label]="'View ' + s.name">View</button> }</td></tr> }
+        @for (s of students(); track s.id) { <tr><td>{{ s.classCode | cls }}</td><td class="n">{{ s.roll }}</td><td>@if (s.thumb) { <img class="mph" [src]="s.thumb" [alt]="'Photo of ' + s.name"> }<b>{{ s.name }}</b></td><td>{{ s.parentName }}</td><td class="mono">{{ s.phone }}</td><td>@if (ctClasses().includes(s.classCode)) { <button class="btn sm" type="button" (click)="viewId.set(s.id)" [attr.aria-label]="'View ' + s.name">View</button> }</td></tr> }
       </tbody></table></div></section>
   </div>
   @if (viewId(); as vid) { <app-student-profile [id]="vid" [canEdit]="false" (closed)="viewId.set(null)" /> }`,
