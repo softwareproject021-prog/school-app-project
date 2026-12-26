@@ -417,3 +417,4 @@ td{font-weight:600}
 a.btn{text-decoration:none;display:inline-block}
 
 td.plc{white-space:nowrap}td.plc > *{vertical-align:middle}td.plc .muted{margin-left:8px}
+@media print{body.print-rc *{visibility:hidden}body.print-rc .rcard,body.print-rc .rcard *{visibility:visible}body.print-rc .rcard{position:absolute;left:0;top:0;width:100%;border:0}}

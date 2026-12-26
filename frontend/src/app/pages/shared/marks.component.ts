@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ClassPhotos } from '../../core/class-photos';
 import { Api, errText } from '../../core/api.service';
 import { Auth } from '../../core/auth.service';
 import { Toast } from '../../core/toast.service';
@@ -35,7 +36,7 @@ import { ClassPipe } from '../../core/format';
           @if (d.published) { <div class="note" style="margin-bottom:10px">These results are published to parents. Only the Principal can change marks now; withdraw the results first to let teachers edit.</div> }
           <div class="tw"><table><thead><tr><th class="n">Roll</th><th>Name</th><th class="n">{{ subject }} / {{ d.max }}</th><th>Result</th></tr></thead><tbody>
             @for (r of d.rows; track r.studentId) {
-              <tr><td class="n">{{ r.roll }}</td><td>{{ r.name }}</td>
+              <tr><td class="n">{{ r.roll }}</td><td>@if (ph.map()[r.studentId]; as t) { <img class="mph" [src]="t" [alt]="'Photo of ' + r.name"> } {{ r.name }}</td>
                 <td class="n"><input type="number" min="0" [max]="d.max" [ngModel]="r.entered ? r.marks : null" (change)="save(r, $any($event.target).value)" style="width:76px;text-align:right" [attr.aria-label]="'Marks for ' + r.name" placeholder="–"></td>
                 <td>@if (!r.entered) { <span class="pill">Not entered</span> } @else { <span class="pill" [class.bad]="r.marks < d.pass" [class.good]="r.marks >= d.pass && r.marks * 10 >= d.max * 9">{{ r.marks < d.pass ? 'Below pass' : r.marks * 10 >= d.max * 9 ? 'Distinction' : 'Pass' }}</span> }</td></tr> }</tbody></table></div>
         } @else if (!error()) { <div class="empty">Loading…</div> }
@@ -49,7 +50,7 @@ import { ClassPipe } from '../../core/format';
               <button class="btn sm pri" [disabled]="pubBusy()" (click)="publish(!rs.published)">{{ rs.published ? 'Withdraw' : 'Publish to parents' }}</button></span></div>
           <div class="tw"><table><thead><tr><th class="n">Roll</th><th>Name</th>@for (s of rs.subjects; track s) { <th class="n">{{ s }}</th> }<th class="n">Total</th><th class="n">%</th><th>Grade</th><th>Result</th></tr></thead><tbody>
             @for (r of rs.rows; track r.studentId) {
-              <tr><td class="n">{{ r.roll }}</td><td>{{ r.name }}</td>
+              <tr><td class="n">{{ r.roll }}</td><td>@if (ph.map()[r.studentId]; as t) { <img class="mph" [src]="t" [alt]="'Photo of ' + r.name"> } {{ r.name }}</td>
                 @for (m of r.subjects; track m.subject) { <td class="n" [style.color]="m.belowPass ? 'var(--bad)' : null">{{ m.marks ?? '–' }}</td> }
                 <td class="n">{{ r.total }}/{{ r.maxTotal }}</td><td class="n">{{ r.percentage }}</td><td>{{ r.grade || '–' }}</td>
                 <td><span class="pill" [class.bad]="r.result === 'FAIL'" [class.good]="r.result === 'PASS'">{{ r.result === 'INCOMPLETE' ? 'Incomplete' : r.result === 'PASS' ? 'Pass' : 'Fail' }}</span></td></tr> }</tbody></table></div>
@@ -76,7 +77,7 @@ import { ClassPipe } from '../../core/format';
             <td><button class="btn sm" (click)="removeGrade($index)" [disabled]="grades().length === 1">Remove</button></td></tr> }</tbody></table></div>
       <div class="bar" style="margin-top:10px"><button class="btn sm" (click)="addGrade()" [disabled]="grades().length >= 10">Add a grade</button><button class="btn sm pri" (click)="saveGrades()">Save grades</button></div></section>
   }`,
-  styles: [`.ftabs{display:flex;gap:6px;flex-wrap:wrap}.ftabs button{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 16px;border-radius:99px;font-weight:600;cursor:pointer}
+  styles: [`.mph{width:28px;height:28px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px}.ftabs{display:flex;gap:6px;flex-wrap:wrap}.ftabs button{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 16px;border-radius:99px;font-weight:600;cursor:pointer}
     .ftabs button.on{background:var(--grad);color:#fff;border-color:transparent}`],
 })
 export class MarksComponent implements OnInit {
@@ -109,7 +110,8 @@ export class MarksComponent implements OnInit {
   }
   pickSubject(s: string) { this.subject = s; this.load(); }
   refresh() { if (this.view() === 'results') this.loadResults(); else if (this.view() === 'enter') this.load(); }
-  load() { if (this.classCode && this.subject) this.api.get('/marks', { classCode: this.classCode, subject: this.subject, exam: this.exam }).subscribe({ next: r => { this.d.set(r); this.error.set(''); }, error: e => this.error.set(errText(e)) }); }
+  ph = inject(ClassPhotos);
+  load() { if (this.classCode) this.ph.load(this.classCode); if (this.classCode && this.subject) this.api.get('/marks', { classCode: this.classCode, subject: this.subject, exam: this.exam }).subscribe({ next: r => { this.d.set(r); this.error.set(''); }, error: e => this.error.set(errText(e)) }); }
   loadResults() { if (this.classCode) this.api.get('/results', { classCode: this.classCode, exam: this.exam }).subscribe({ next: r => { this.rs.set(r); this.error.set(''); }, error: e => { this.rs.set(null); this.error.set(errText(e)); } }); }
 
   save(r: any, v: string) {
