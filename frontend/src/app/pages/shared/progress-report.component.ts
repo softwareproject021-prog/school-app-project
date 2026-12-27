@@ -35,8 +35,9 @@ import { ClassPipe } from '../../core/format';
       <div class="bar" style="margin-bottom:12px">
         <select [(ngModel)]="exam" (change)="load()" aria-label="Examination">@for (e of exams(); track e.code) { <option [value]="e.code">{{ e.name }}</option> }</select>
         @if (staff) {
-          <select [(ngModel)]="classCode" (change)="pickClass()" aria-label="Class">@for (c of classes(); track c) { <option [value]="c">Class {{ c | cls }}</option> }</select>
-          <select [(ngModel)]="studentId" (change)="load()" aria-label="Student">@for (s of classStudents(); track s.id) { <option [ngValue]="s.id">{{ s.roll }}. {{ s.name }}</option> }</select> }
+          <select [ngModel]="classCode()" (ngModelChange)="classCode.set($event); q.set(''); pickClass()" aria-label="Class">@for (c of classes(); track c) { <option [value]="c">Class {{ c | cls }}</option> }</select>
+          <input type="search" [ngModel]="q()" (ngModelChange)="q.set($event); keepPick()" placeholder="Search student by name or roll no" aria-label="Search student" style="min-width:220px">
+          <select [(ngModel)]="studentId" (change)="load()" aria-label="Student">@for (s of classStudents(); track s.id) { <option [ngValue]="s.id">{{ s.roll }}. {{ s.name }}</option> } @empty { <option [ngValue]="null">No student found</option> }</select> }
       </div> }
       @if (r(); as d) {
         <div class="rcard">
@@ -75,8 +76,8 @@ export class ProgressReportComponent implements OnInit {
   private api = inject(Api); private auth = inject(Auth); private toast = inject(Toast);
   role = this.auth.effectiveRole(); staff = this.role !== 'PARENT'; isParent = !this.staff;
   exams = signal<any[]>([]); classes = signal<string[]>([]); students = signal<any[]>([]); r = signal<any>(null); error = signal(''); loaded = signal(false); busy = signal(false);
-  exam = ''; classCode = ''; studentId: number | null = null; remark = ''; message = ''; viaEmail = true; viaWa = false;
-  classStudents = computed(() => this.students().filter(s => s.classCode === this.classCode));
+  exam = ''; classCode = signal(''); q = signal(''); studentId: number | null = null; remark = ''; message = ''; viaEmail = true; viaWa = false;
+  classStudents = computed(() => { const t = this.q().trim().toLowerCase(); return this.students().filter(s => s.classCode === this.classCode() && (!t || String(s.name).toLowerCase().includes(t) || String(s.roll) === t)); });
   ngOnInit() {
     if (this.staff) {
       this.api.get<any>('/exams').subscribe({ next: r => { this.exams.set(r.exams.filter((e: any) => e.active !== false)); this.exam = this.exams()[0]?.code ?? ''; this.init2(); }, error: e => this.error.set(errText(e)) });
@@ -85,10 +86,11 @@ export class ProgressReportComponent implements OnInit {
     }
   }
   private init2() {
-    const done = (codes: string[]) => { this.classes.set(codes); this.classCode = codes[0] ?? ''; this.api.get<any[]>('/school/students').subscribe({ next: all => { this.students.set(all.filter(s => codes.includes(s.classCode))); this.classCode = codes.find(c => this.students().some(s => s.classCode === c)) ?? codes[0] ?? ''; this.pickClass(); }, error: e => this.error.set(errText(e)) }); };
+    const done = (codes: string[]) => { this.classes.set(codes); this.classCode.set(codes[0] ?? ''); this.api.get<any[]>('/school/students').subscribe({ next: all => { this.students.set(all.filter(s => codes.includes(s.classCode))); this.classCode.set(codes.find(c => this.students().some(s => s.classCode === c)) ?? codes[0] ?? ''); this.pickClass(); }, error: e => this.error.set(errText(e)) }); };
     if (this.role === 'TEACHER') this.api.get<any>('/portal/teacher').subscribe({ next: p => done(p.myClasses), error: e => this.error.set(errText(e)) });
     else this.api.get<any[]>('/school/classes').subscribe({ next: c => done(c.map(x => x.code)), error: e => this.error.set(errText(e)) });
   }
+  keepPick() { const l = this.classStudents(); if (!l.some(s => s.id === this.studentId)) { this.studentId = l[0]?.id ?? null; this.load(); } }
   pickClass() { this.studentId = this.classStudents()[0]?.id ?? null; this.load(); }
   load() {
     this.error.set('');
