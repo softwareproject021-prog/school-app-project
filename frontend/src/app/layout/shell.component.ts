@@ -20,15 +20,16 @@ const ORG: Item[] = [
   I('Daily work', '/leave', 'Leave & substitutes', 'leave'),
   I('Fees & reports', '/fees', 'Fees', 'rupee', 'Fees'), I('Fees & reports', '/reports', 'Reports', 'clipboard'), I('Fees & reports', '/progress-report', 'Progress Reports', 'clipboard'), I('Classes & people', '/classes', 'Classes', 'school'), I('Classes & people', '/students', 'Student Information', 'users'), I('Classes & people', '/teachers', 'Teachers', 'user'), I('Classes & people', '/admission', 'New admission', 'plus'), I('Classes & people', '/promote', 'Promote session', 'swap'),
   I('Daily work', '/timetable', 'Timetable', 'calendar'), I('Exams & syllabus', '/marks', 'Marks', 'book'), I('Daily work', '/homework', 'Homework', 'clipboard'), I('Classes & people', '/invites', 'Invites', 'mail'),
+  I('Admin & settings', '/roles', 'Roles & Access', 'shield'), I('Admin & settings', '/help', 'Help & Support', 'help'),
   I('Fees & reports', '/store', 'Store', 'box'), I('Exams & syllabus', '/examinations', 'Examinations', 'clipboard'), I('Exams & syllabus', '/syllabus', 'Syllabus', 'book'), I('Exams & syllabus', '/recordings', 'Recorded classes', 'book'), I('Campus life', '/holidays', 'Holidays', 'calendar'), I('Campus life', '/events', 'Events', 'calendar'), I('Campus life', '/sports', 'Sports', 'trophy'), I('Campus life', '/transport', 'Transport', 'bus'), I('Overview', '/notifications', 'Notifications', 'bell')];
 const TEACHER: Item[] = [
   I('My day', '/today', 'Today', 'today', 'Today'), I('My day', '/attendance', 'Attendance', 'check', 'Attendance'), I('My day', '/marks', 'Marks', 'book', 'Marks'), I('My day', '/progress-report', 'Progress Reports', 'clipboard'), I('My day', '/my-students', 'My students', 'users', 'Students'),
   I('My day', '/homework', 'Homework', 'clipboard'), I('My day', '/timetable', 'My timetable', 'calendar'), I('My day', '/transport', 'Bus duty', 'bus'),
-  I('Me', '/my-leave', 'Leave requests', 'leave'), I('Me', '/inbox', 'Messages', 'mail'), I('Me', '/examinations', 'Examinations', 'clipboard'), I('Me', '/syllabus', 'Syllabus', 'book'), I('Me', '/recordings', 'Recorded classes', 'book'), I('Me', '/holidays', 'Holidays', 'calendar'), I('Me', '/events', 'Events', 'calendar')];
+  I('Me', '/my-leave', 'Leave requests', 'leave'), I('Me', '/inbox', 'Messages', 'mail'), I('Me', '/help', 'Help & Support', 'help'), I('Me', '/examinations', 'Examinations', 'clipboard'), I('Me', '/syllabus', 'Syllabus', 'book'), I('Me', '/recordings', 'Recorded classes', 'book'), I('Me', '/holidays', 'Holidays', 'calendar'), I('Me', '/events', 'Events', 'calendar')];
 const PARENT: Item[] = [
   I('My child', '/home', 'Home', 'home', 'Home'), I('My child', '/child-marks', 'Marks', 'book', 'Marks'), I('My child', '/progress-report', 'Progress Report', 'clipboard'), I('My child', '/child-fees', 'Fees', 'rupee', 'Fees'), I('My child', '/timetable', 'Timetable', 'calendar', 'Timetable'),
   I('My child', '/homework', 'Homework', 'clipboard'),
-  I('School', '/examinations', 'Examinations', 'clipboard'), I('School', '/syllabus', 'Syllabus', 'book'), I('School', '/recordings', 'Recorded classes', 'book'), I('School', '/holidays', 'Holidays', 'calendar'), I('School', '/events', 'Events', 'calendar'), I('School', '/transport', 'School bus', 'bus'), I('School', '/inbox', 'Messages', 'mail')];
+  I('School', '/help', 'Help & Support', 'help'), I('School', '/examinations', 'Examinations', 'clipboard'), I('School', '/syllabus', 'Syllabus', 'book'), I('School', '/recordings', 'Recorded classes', 'book'), I('School', '/holidays', 'Holidays', 'calendar'), I('School', '/events', 'Events', 'calendar'), I('School', '/transport', 'School bus', 'bus'), I('School', '/inbox', 'Messages', 'mail')];
 
 @Component({
   selector: 'app-shell', standalone: true, imports: [RouterOutlet, RouterLink, CardifyDirective],
@@ -94,7 +95,7 @@ export class ShellComponent {
   groups = computed(() => {
     const out: { name: string; items: Item[] }[] = [];
     for (const i of this.items()) { let g = out.find(x => x.name === i.group); if (!g) out.push(g = { name: i.group, items: [] }); g.items.push(i); }
-    const order = ['Overview', 'Classes & people', 'Students', 'Daily work', 'Exams & syllabus', 'Fees & reports', 'Campus life'];
+    const order = ['Overview', 'Classes & people', 'Students', 'Daily work', 'Exams & syllabus', 'Fees & reports', 'Campus life', 'Admin & settings'];
     const rank = (n: string) => order.includes(n) ? order.indexOf(n) : 99;
     return out.sort((x, y) => rank(x.name) - rank(y.name));
   });
