@@ -1,4 +1,8 @@
-import { Component, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+import { Api, errText } from '../../core/api.service';
+import { Toast } from '../../core/toast.service';
 
 type Cell = { t: string; k: 'full' | 'lim' | 'no' };
 const F: Cell = { t: 'Full', k: 'full' }, NO: Cell = { t: 'No access', k: 'no' };
@@ -32,7 +36,7 @@ const MENUS = [
 
 /** Principal: what each role can and cannot do in the school (the rules are enforced by the server, this page explains them). */
 @Component({
-  selector: 'app-roles-access', standalone: true,
+  selector: 'app-roles-access', standalone: true, imports: [FormsModule],
   styles: [`.rl .side{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:16px}
   .rb{text-align:left;border-radius:12px;padding:12px 14px;border:2px solid var(--line);background:var(--surface);cursor:pointer;color:var(--ink);font:inherit}.rb.on{border-color:var(--brand);background:var(--accent-soft)}
   .rb b{display:block;font-size:16px}.rb span{display:block;font-size:13px;color:var(--muted);margin-top:3px}
@@ -40,29 +44,65 @@ const MENUS = [
   .c{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:600}.c.full{background:var(--good-soft);color:var(--good)}.c.lim{background:var(--warn-soft);color:var(--warn)}.c.no{background:var(--sunk);color:var(--muted)}
   .three{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:16px}.three ul{margin:6px 0 0;padding:0;list-style:none}.three li{padding:4px 0;font-size:14px}
   .ok li::before{content:'\\2713  ';color:var(--good);font-weight:700}.no li::before{content:'\\2715  ';color:var(--bad);font-weight:700}
-  .tabs2{display:flex;gap:8px;margin-bottom:14px}.tabs2 button{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:9px 16px;border-radius:8px;font-weight:600;cursor:pointer}.tabs2 button.on{background:var(--brand);color:#fff;border-color:var(--brand)}`],
+  .c{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:600}.c.full{background:var(--good-soft);color:var(--good)}select.chg{border-color:var(--warn);background:var(--warn-soft)}.tabs2{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}.tabs2 button{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:9px 16px;border-radius:8px;font-weight:600;cursor:pointer}.tabs2 button.on{background:var(--brand);color:#fff;border-color:var(--brand)}`],
   template: `
-  <div class="head"><div><h1>Roles &amp; Access</h1><p class="sub">See what the Principal, Teachers and Parents can do in Campus1Cloud. Pick a role to read its details.</p></div></div>
-  <div class="tabs2" role="tablist"><button role="tab" [class.on]="tab() === 'roles'" [attr.aria-selected]="tab() === 'roles'" (click)="tab.set('roles')">Roles &amp; Permissions</button><button role="tab" [class.on]="tab() === 'menus'" [attr.aria-selected]="tab() === 'menus'" (click)="tab.set('menus')">What each role sees</button></div>
+  <div class="head"><div><h1>Roles &amp; Access</h1><p class="sub">Choose a role, then set how far each module goes for that role. Teachers and parents are limited to their own classes and child either way.</p></div></div>
+  <div class="tabs2" role="tablist"><button role="tab" [class.on]="tab() === 'roles'" [attr.aria-selected]="tab() === 'roles'" (click)="tab.set('roles')">Roles &amp; Permissions</button><button role="tab" [class.on]="tab() === 'members'" [attr.aria-selected]="tab() === 'members'" (click)="tab.set('members')">Members</button><button role="tab" [class.on]="tab() === 'menus'" [attr.aria-selected]="tab() === 'menus'" (click)="tab.set('menus')">What each role sees</button></div>
+  @if (error()) { <div class="err" role="alert">{{ error() }}</div> }
   @if (tab() === 'roles') {
-    <div class="rl">
-      <div class="side">@for (r of roles; track r.name) { <button type="button" class="rb" [class.on]="sel() === r.name" (click)="sel.set(r.name)"><b>{{ r.name }}</b><span>{{ r.line }}</span></button> }</div>
-      <section class="panel mtx"><div class="ph"><h2>Module access by role</h2></div>
-        <div class="tw"><table><thead><tr><th>Module</th><th>Principal</th><th>Teacher</th><th>Parent</th></tr></thead><tbody>
-          @for (r of rows; track r.m) { <tr><td><b>{{ r.m }}</b></td><td><span class="c" [class]="'c ' + r.p.k">{{ r.p.t }}</span></td><td><span [class]="'c ' + r.t.k">{{ r.t.t }}</span></td><td><span [class]="'c ' + r.g.k">{{ r.g.t }}</span></td></tr> }
-        </tbody></table></div></section>
-    </div>
-    <div class="three">
-      <section class="panel ok"><h2 style="margin:0;font-size:16px">{{ cur().name }} can</h2><ul>@for (c of cur().can; track c) { <li>{{ c }}</li> }</ul></section>
-      <section class="panel no"><h2 style="margin:0;font-size:16px">{{ cur().name }} cannot</h2><ul>@for (c of cur().cannot; track c) { <li>{{ c }}</li> }</ul></section>
-      <section class="panel"><h2 style="margin:0;font-size:16px">Why this matters</h2><p style="margin:6px 0 0;font-size:14px;line-height:1.5">Teachers only reach their own classes. Parents only see their own child. Only the Principal changes school settings, fees and users. Every request is checked on the server, not just hidden in the menu.</p></section>
-    </div>
+    <div class="rl"><div class="side">@for (r of roles; track r.name) { <button type="button" class="rb" [class.on]="sel() === r.name" (click)="choose(r.name)"><b>{{ r.name }}</b><span>{{ r.line }}</span></button> }</div></div>
+    @if (sel() === 'Other staff') {
+      <section class="panel"><h2 style="margin:0 0 6px;font-size:16px">Other staff</h2><p style="margin:0;font-size:14px;line-height:1.6">Accountant, librarian, driver and cleaner accounts come with the bus and staff features. They will appear here with their own access settings.</p></section>
+    } @else {
+      <section class="panel"><div class="ph"><h2>Module access: {{ sel() }}</h2>@if (key() !== 'PRINCIPAL') { <span class="pill" [class.warn]="dirty()">{{ dirty() ? 'Unsaved changes' : 'Saved' }}</span> }</div>
+        <div class="tw"><table><thead><tr><th>Module</th><th>Access</th><th>What it allows</th></tr></thead><tbody>
+          @for (m of mods(); track m.key) { <tr><td><b>{{ m.label }}</b></td>
+            <td>@if (key() === 'PRINCIPAL') { <span class="c full">Full</span> } @else { <select [attr.aria-label]="m.label + ' access'" [ngModel]="cur()[m.key]" (ngModelChange)="set(m.key, $event)" [class.chg]="cur()[m.key] !== def()[m.key]">@for (l of levels(); track l) { <option [value]="l">{{ lname(l) }}</option> }</select> }</td>
+            <td class="muted" style="font-size:13px">{{ key() === 'PRINCIPAL' ? 'Everything, always' : hint(cur()[m.key]) }}</td></tr> }
+        </tbody></table></div>
+        @if (key() === 'PRINCIPAL') { <p class="muted" style="margin:10px 0 0;font-size:13px">The Principal always has full access to every module.</p> }
+        @else { <div class="bar" style="margin:12px 0 0"><button class="btn pri" type="button" (click)="save()" [disabled]="busy() || !dirty()">{{ busy() ? 'Saving…' : 'Save access' }}</button><button class="btn" type="button" (click)="reset()" [disabled]="busy()">Reset to standard</button>
+          <span class="muted" style="font-size:13px">Highlighted rows differ from the standard setting. Changes apply to everyone with this role in your school, the next time they open a page.</span></div> }
+      </section>
+    }
+    <div class="three"><section class="panel"><h2 style="margin:0;font-size:16px">What the levels mean</h2><p style="margin:6px 0 0;font-size:14px;line-height:1.7"><b>No access</b>: blocked. <b>View</b>: can only look. <b>Create</b>: view and add new records. <b>Edit</b>: view, add and change. <b>Full</b>: also delete.</p></section>
+      <section class="panel"><h2 style="margin:0;font-size:16px">Why this matters</h2><p style="margin:6px 0 0;font-size:14px;line-height:1.5">Teachers only reach their own classes and parents only see their own child, whatever you choose here. The choices are checked on the server for every request, not just hidden in the menu.</p></section></div>
+  } @else if (tab() === 'members') {
+    <section class="panel"><div class="ph"><h2>Members and roles</h2><div class="bar" style="margin:0"><button class="btn" type="button" (click)="go('/teachers')">Add teacher</button><button class="btn pri" type="button" (click)="go('/admission')">Add student &amp; parent</button></div></div>
+      <div class="tw"><table><thead><tr><th>Name</th><th>Sign-in</th><th>Role</th></tr></thead><tbody>
+        @for (u of members(); track u.id) { <tr><td><b>{{ u.name }}</b></td><td>{{ u.login }}</td><td><span class="pill" [class.good]="u.role === 'ORG_ADMIN'">{{ roleName(u.role) }}</span></td></tr> }
+      </tbody></table></div>
+      @if (!members().length) { <div class="empty">No members yet.</div> }
+      <p class="muted" style="margin:10px 0 0;font-size:13px">A teacher or parent gets their login when you add them, and the role comes with it. Share the login details with them so they can sign in.</p></section>
   } @else {
     <div class="three">@for (m of menus; track m.n) { <section class="panel"><h2 style="margin:0 0 8px;font-size:16px">{{ m.n }}</h2><p style="margin:0;font-size:14px;line-height:1.9">{{ m.t }}</p></section> }</div>
   }`,
 })
-export class RolesAccessComponent {
-  roles = ROLES; rows = ROWS; menus = MENUS;
-  tab = signal<'roles' | 'menus'>('roles'); sel = signal('Principal');
-  cur() { return ROLES.find(r => r.name === this.sel()) ?? ROLES[0]; }
+export class RolesAccessComponent implements OnInit {
+  private api = inject(Api); private toast = inject(Toast); private router = inject(Router);
+  roles = ROLES; menus = MENUS;
+  tab = signal<'roles' | 'members' | 'menus'>('roles'); sel = signal('Principal');
+  mods = signal<{ key: string; label: string }[]>([]); levels = signal<string[]>([]);
+  all = signal<Record<string, Record<string, string>>>({}); defaults = signal<Record<string, Record<string, string>>>({}); saved = signal<Record<string, Record<string, string>>>({});
+  members = signal<any[]>([]); error = signal(''); busy = signal(false);
+  key() { return this.sel() === 'Teacher' ? 'TEACHER' : this.sel() === 'Parent' ? 'PARENT' : this.sel() === 'Principal' ? 'PRINCIPAL' : 'OTHER'; }
+  cur() { return this.all()[this.key()] ?? {}; }
+  def() { return this.defaults()[this.key()] ?? {}; }
+  dirty() { const a = this.cur(), b = this.saved()[this.key()] ?? {}; return Object.keys(a).some(k => a[k] !== b[k]); }
+  ngOnInit() {
+    this.api.get<any>('/access').subscribe({ next: r => { this.mods.set(r.modules); this.levels.set(r.levels); this.all.set(clone(r.roles)); this.saved.set(clone(r.roles)); this.defaults.set(r.defaults); }, error: e => this.error.set(errText(e)) });
+    this.api.get<any[]>('/access/members').subscribe({ next: r => this.members.set(r), error: () => {} });
+  }
+  choose(n: string) { this.sel.set(n); this.error.set(''); }
+  set(m: string, v: string) { const k = this.key(); this.all.set({ ...this.all(), [k]: { ...this.cur(), [m]: v } }); }
+  reset() { const k = this.key(); this.all.set({ ...this.all(), [k]: { ...this.def() } }); }
+  save() {
+    this.busy.set(true); this.error.set('');
+    this.api.put('/access', { role: this.key(), levels: this.cur() }).subscribe({ next: () => { this.busy.set(false); this.saved.set(clone(this.all())); this.toast.show('Access saved for ' + this.sel() + 's'); }, error: e => { this.busy.set(false); this.error.set(errText(e)); } });
+  }
+  lname(l: string) { return l === 'NONE' ? 'No access' : l === 'VIEW' ? 'View' : l === 'CREATE' ? 'Create' : l === 'EDIT' ? 'Edit' : 'Full'; }
+  hint(l: string) { return l === 'NONE' ? 'Blocked' : l === 'VIEW' ? 'Can only look' : l === 'CREATE' ? 'View and add new records' : l === 'EDIT' ? 'View, add and change' : 'View, add, change and delete'; }
+  roleName(r: string) { return r === 'ORG_ADMIN' ? 'Principal' : r === 'TEACHER' ? 'Teacher' : r === 'PARENT' ? 'Parent' : r; }
+  go(p: string) { this.router.navigateByUrl(p); }
 }
+const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));

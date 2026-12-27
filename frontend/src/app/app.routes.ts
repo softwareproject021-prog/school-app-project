@@ -61,6 +61,7 @@ export const routes: Routes = [
       { path: 'holidays', canActivate: [OTP], loadComponent: () => import('./pages/shared/holidays.component').then(m => m.HolidaysComponent) },
       { path: 'events', canActivate: [OTP], loadComponent: () => import('./pages/shared/events.component').then(m => m.EventsComponent) },
       { path: 'transport', canActivate: [OTP], loadComponent: () => import('./pages/shared/transport.component').then(m => m.TransportComponent) },
+      { path: 'activity', canActivate: [O], loadComponent: () => import('./pages/shared/activity-log.component').then(m => m.ActivityLogComponent) },
       { path: 'roles', canActivate: [O], loadComponent: () => import('./pages/shared/roles-access.component').then(m => m.RolesAccessComponent) },
       { path: 'help', canActivate: [OTP], loadComponent: () => import('./pages/shared/help-support.component').then(m => m.HelpSupportComponent) },
       { path: 'inbox', canActivate: [TP], loadComponent: () => import('./pages/shared/inbox.component').then(m => m.InboxComponent) },
