@@ -97,7 +97,7 @@ export class AttendanceComponent implements OnInit {
   submit() {
     this.busy.set(true);
     this.api.post('/attendance', { classCode: this.classCode, absentIds: [...this.absent()] }).subscribe({
-      next: (r: any) => { this.busy.set(false); this.toast.show(`Class ${this.classCode} submitted · ${r.alertsSent} parent alert(s) sent by SMS + WhatsApp${r.corrections ? ' · ' + r.corrections + ' correction(s)' : ''}`); this.load(); },
+      next: (r: any) => { this.busy.set(false); this.toast.show(`Class ${this.classCode} submitted · ${r.alertsSent} parent alert(s) sent as notification and email${r.corrections ? ' · ' + r.corrections + ' correction(s)' : ''}`); this.load(); },
       error: e => { this.busy.set(false); this.toast.show(errText(e)); } });
   }
 }
