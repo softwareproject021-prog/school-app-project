@@ -5,7 +5,7 @@ import { Auth } from '../../core/auth.service';
 import { Toast } from '../../core/toast.service';
 import { ClassPipe } from '../../core/format';
 
-/** A student's progress report for one examination, with the Share panel (email / WhatsApp) for the school and the remarks boxes. */
+/** A student's progress report for one examination, with the Share panel (notification and email) for the school and the remarks boxes. */
 @Component({
   selector: 'app-progress-report', standalone: true, imports: [FormsModule, ClassPipe],
   styles: [`
@@ -61,14 +61,11 @@ import { ClassPipe } from '../../core/format';
     </div>
     @if (staff) {
     <section class="panel sh"><div class="ph2"><h2 style="font-size:16px;margin:0 0 6px">Share Progress Report</h2></div>
-      <p class="muted" style="margin:0 0 6px;font-size:13px">Send this report to the parent of {{ r()?.student?.name || 'the selected student' }}.</p>
-      <div class="chk"><label><input type="checkbox" [(ngModel)]="viaEmail"> Email</label><label><input type="checkbox" [(ngModel)]="viaWa"> WhatsApp</label></div>
-      @if (r(); as d) { <p class="muted" style="margin:0;font-size:12px">{{ d.student.parentEmail ? 'Email: ' + d.student.parentEmail : 'No parent email on file' }} · {{ d.student.parentPhone ? 'Phone: ' + d.student.parentPhone : 'No phone on file' }}</p> }
+      <p class="muted" style="margin:0 0 6px;font-size:13px">The parent gets a notification in the app, and an email when an email address is on file, for {{ r()?.student?.name || 'the selected student' }}.</p>
+            @if (r(); as d) { <p class="muted" style="margin:0;font-size:12px">{{ d.student.parentEmail ? 'Email: ' + d.student.parentEmail : 'No parent email on file' }}</p> }
       <label style="margin-top:8px">Message (optional)<textarea [(ngModel)]="message" rows="3" maxlength="1000"></textarea></label>
       <div class="btns">
-        <button class="btn" type="button" (click)="sendEmail()" [disabled]="busy() || !r()">✉ Send via Email</button>
-        <button class="btn" type="button" (click)="sendWa()" [disabled]="!r()">💬 Send via WhatsApp</button>
-        <button class="btn pri" type="button" (click)="shareAll()" [disabled]="busy() || !r() || (!viaEmail && !viaWa)">Share Progress Report</button></div>
+        <button class="btn pri" type="button" (click)="sendEmail()" [disabled]="busy() || !r()">Send notification to parent</button></div>
     </section> }
   </div>`,
 })
@@ -76,7 +73,7 @@ export class ProgressReportComponent implements OnInit {
   private api = inject(Api); private auth = inject(Auth); private toast = inject(Toast);
   role = this.auth.effectiveRole(); staff = this.role !== 'PARENT'; isParent = !this.staff;
   exams = signal<any[]>([]); classes = signal<string[]>([]); students = signal<any[]>([]); r = signal<any>(null); error = signal(''); loaded = signal(false); busy = signal(false);
-  exam = ''; classCode = signal(''); q = signal(''); studentId: number | null = null; remark = ''; message = ''; viaEmail = true; viaWa = false;
+  exam = ''; classCode = signal(''); q = signal(''); studentId: number | null = null; remark = ''; message = '';
   classStudents = computed(() => { const t = this.q().trim().toLowerCase(); return this.students().filter(s => s.classCode === this.classCode() && (!t || String(s.name).toLowerCase().includes(t) || String(s.roll) === t)); });
   ngOnInit() {
     if (this.staff) {
@@ -111,14 +108,7 @@ export class ProgressReportComponent implements OnInit {
   }
   sendEmail(then?: () => void) {
     const d = this.r(); if (!d) return; this.error.set(''); this.busy.set(true);
-    this.api.post<any>('/progress/share', { studentId: d.student.id, exam: d.exam.code, message: this.message }).subscribe({ next: x => { this.busy.set(false); this.toast.show('Emailed to ' + x.to); then?.(); }, error: e => { this.busy.set(false); this.error.set(errText(e)); } });
+    this.api.post<any>('/progress/share', { studentId: d.student.id, exam: d.exam.code, message: this.message }).subscribe({ next: x => { this.busy.set(false); this.toast.show('Notification sent to the parent'); then?.(); }, error: e => { this.busy.set(false); this.error.set(errText(e)); } });
   }
-  sendWa() {
-    const d = this.r(); if (!d) return;
-    let n = String(d.student.parentPhone ?? '').replace(/\D/g, ''); if (n.length === 10) n = '91' + n;
-    if (n.length < 11) { this.error.set('This student has no valid phone number on file for WhatsApp.'); return; }
-    window.open('https://wa.me/' + n + '?text=' + encodeURIComponent(this.text()), '_blank', 'noopener');
-  }
-  shareAll() { if (this.viaEmail) this.sendEmail(() => { if (this.viaWa) this.sendWa(); }); else if (this.viaWa) this.sendWa(); }
   print() { document.body.classList.add('print-rc'); setTimeout(() => { window.print(); document.body.classList.remove('print-rc'); }, 50); }
 }

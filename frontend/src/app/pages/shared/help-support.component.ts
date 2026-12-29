@@ -27,7 +27,7 @@ export const statusText = (s: string) => s === 'RESOLVED' ? 'Resolved' : s === '
         <div class="bar" style="margin:0"><button class="btn pri" type="submit" [disabled]="busy()">{{ busy() ? 'Sending…' : 'Submit ticket' }}</button></div>
         <p class="muted" style="margin:0;font-size:12px">Your name, role and school are added automatically. You get a ticket number such as SUP-1023.</p>
       </form></section>
-      <div class="r"><section class="panel"><div class="ph"><h2>Quick answers</h2></div><p style="margin:0;font-size:14px;line-height:1.9">How do I create an examination?<br>How do I send a progress report by Email or WhatsApp?<br>A student is missing from the class list<br>How do I take a fee payment?</p></section>
+      <div class="r"><section class="panel"><div class="ph"><h2>Quick answers</h2></div><p style="margin:0;font-size:14px;line-height:1.9">How do I create an examination?<br>How do I send a progress report to a parent?<br>A student is missing from the class list<br>How do I take a fee payment?</p></section>
         <section class="panel"><b>Who sees my ticket?</b><p style="margin:4px 0 0;font-size:14px">Only you and the Campus1Cloud platform team. Other schools never see it.</p></section></div></div>
   } @else {
     @if (loaded() && !mine().length) { <div class="empty">No tickets yet.</div> }
