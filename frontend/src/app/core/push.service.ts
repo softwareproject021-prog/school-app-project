@@ -23,6 +23,8 @@ export class Push {
       let perm = await PushNotifications.checkPermissions();
       if (perm.receive === 'prompt' && !flag.get()) { flag.set(); perm = await PushNotifications.requestPermissions(); }
       if (perm.receive !== 'granted') return;
+      // Android 8+: a "high importance" channel is what makes the phone ring and slide the message down from the top of the screen.
+      try { await PushNotifications.createChannel({ id: 'alerts', name: 'School alerts', description: 'Absence, fees, marks, exams and school notices', importance: 5, visibility: 1, vibration: true, lights: true }); } catch { /* older Android */ }
       if (!this.wired) {
         this.wired = true;
         await PushNotifications.addListener('registration', t => { this.token = t.value; this.api.post('/push/register', { token: t.value, platform: 'android' }).subscribe({ error: () => {} }); });
