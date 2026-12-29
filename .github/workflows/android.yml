@@ -33,6 +33,12 @@ jobs:
             echo "::error title=Install failed::$(tail -c 900 "$RUNNER_TEMP/install.log" | sed ':a;N;$!ba;s/\n/ | /g')"
             exit 1
           }
+      - name: Firebase config (push notifications)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json; echo "Firebase config added"
+          else echo "::warning title=No push::Add the GOOGLE_SERVICES_JSON secret so the app can receive notifications"; fi
       - name: Test APK
         run: |
           cd android
