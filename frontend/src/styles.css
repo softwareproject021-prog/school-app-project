@@ -418,3 +418,19 @@ a.btn{text-decoration:none;display:inline-block}
 
 td.plc{white-space:nowrap}td.plc > *{vertical-align:middle}td.plc .muted{margin-left:8px}
 @media print{body.print-rc *{visibility:hidden}body.print-rc .rcard,body.print-rc .rcard *{visibility:visible}body.print-rc .rcard{position:absolute;left:0;top:0;width:100%;border:0}}
+
+/* Principal: blue side menu (slides out on a phone, always open on a tablet or folding phone) */
+.appbar .hamb{flex:none;background:none;border:0;color:#fff;padding:4px 6px;cursor:pointer;margin-right:4px}
+.appbar .hamb svg,.bell-btn.srch svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;display:block}
+.bell-btn.srch{margin-left:auto;color:#fff}.bell-btn.srch + .bell-btn{margin-left:0}
+.pr .content{padding-bottom:calc(var(--sab) + 28px)}
+.drawer{position:fixed;left:0;top:0;bottom:0;width:260px;z-index:45;background:#0b3fb8;color:#fff;padding:14px 10px calc(var(--sab) + 16px);overflow-y:auto;transform:translateX(-102%);transition:transform .2s ease;overscroll-behavior:contain}
+.drawer.open{transform:none}
+.drawer .dbrand{display:flex;gap:10px;align-items:center;padding:4px 8px 10px}.drawer .dbrand i{width:36px;height:36px;border-radius:10px;background:#fff;color:#0b3fb8;display:grid;place-items:center;font:800 18px var(--display);font-style:normal}
+.drawer .dbrand b{display:block;font-size:16px}.drawer .dbrand span{display:block;font-size:12px;opacity:.8}
+.drawer h3{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.6;margin:14px 10px 4px;color:#fff;font-family:var(--body)}
+.drawer a,.drawer button{display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:10px;color:#fff;text-decoration:none;font:600 14px var(--body);background:none;border:0;width:100%;cursor:pointer;text-align:left}
+.drawer a.on{background:#2f7bf5}.drawer svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.drawer .out{background:rgb(255 255 255/.14);margin-top:16px}
+.dscrim{position:fixed;inset:0;z-index:44;background:rgb(10 20 45/.5)}
+@media (min-width:900px){.drawer{transform:none;transition:none}.dscrim,.appbar .hamb{display:none}.pr .appbar,.pr .content,.pr .viewing,.pr .offline{margin-left:260px}}
