@@ -7,7 +7,7 @@ import { ClassPipe } from '../../core/format';
 @Component({
   selector: 'app-notifications', standalone: true, imports: [FormsModule, ClassPipe],
   template: `
-  <div class="head"><div><h1>Notifications</h1><p class="sub">Send a message to parents or teachers, and see every message the school has sent. Messages are delivered by email to the parent's or teacher's login email. Parents also get an app notification.</p></div></div>
+  <div class="head"><div><h1>Notifications</h1><p class="sub">Send a message to parents or teachers, and see every message the school has sent. Messages are delivered by email to the parent's or teacher's login email. SMS and WhatsApp are not connected yet.</p></div></div>
   <div class="stack">
     <section class="panel"><div class="ph"><h2>Compose</h2></div>
       <form class="form" (ngSubmit)="send()">

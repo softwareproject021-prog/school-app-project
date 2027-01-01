@@ -5,7 +5,7 @@ import { Auth } from '../../core/auth.service';
 @Component({
   selector: 'app-inbox', standalone: true,
   template: `
-  <div class="head"><div><h1>Messages</h1><p class="sub">{{ isTeacher ? 'Substitute duties, leave decisions and staff notices.' : 'Every notice the school has sent you.' }}</p></div></div>
+  <div class="head"><div><h1>Messages</h1><p class="sub">{{ isTeacher ? 'Substitute duties, leave decisions and staff notices.' : 'Every SMS and WhatsApp message the school has sent you.' }}</p></div></div>
   <section class="panel">
     @if (rows().length) { <div class="feed">@for (n of rows(); track n.id) {
       <div class="it"><div class="msg" style="font-size:14px"><span class="pill" [class.bad]="n.type==='Absence'" [class.acc]="n.type!=='Absence'">{{ n.type }}</span> <span class="muted">{{ n.channel }}</span><div>{{ n.message }}</div></div>
