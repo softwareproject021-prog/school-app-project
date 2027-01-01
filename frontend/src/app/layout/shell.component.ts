@@ -33,9 +33,12 @@ const PARENT: Item[] = [
 
 @Component({
   selector: 'app-shell', standalone: true, imports: [RouterOutlet, RouterLink, CardifyDirective],
+  host: { '[class.pr]': 'principal()' },
   template: `
   <header class="appbar">
+    @if (principal()) { <button class="hamb" type="button" (click)="drawer.set(true)" aria-label="Open menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button> }
     <div class="ttl"><h1>{{ title() }}</h1><span>{{ subtitle() }}</span></div>
+    @if (principal()) { <a class="bell-btn srch" routerLink="/students" aria-label="Search students"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16M21 21l-4.3-4.3"/></svg></a> }
     @if (alerts.count() !== null) { <a class="bell-btn" routerLink="/leave" [attr.aria-label]="alerts.count() + ' items need attention'">🔔@if (alerts.count()) { <span class="bct">{{ alerts.count() }}</span> }</a> }
     <button class="avatar-btn" (click)="sheet.set('me')" aria-label="Account">{{ initials() }}</button>
   </header>
@@ -43,12 +46,25 @@ const PARENT: Item[] = [
   @if (auth.viewing(); as v) { <div class="viewing"><span>Viewing {{ v.name }}</span><button (click)="auth.backToPlatform()">Back to Main Admin</button></div> }
   <div class="content" cardify><router-outlet /></div>
 
+  @if (principal()) {
+    @if (drawer()) { <div class="dscrim" (click)="drawer.set(false)"></div> }
+    <aside class="drawer" [class.open]="drawer()" aria-label="Menu">
+      <div class="dbrand"><i>C</i><div><b>Campus1Cloud</b><span>{{ auth.user()?.schoolName }}</span></div></div>
+      @for (g of groups(); track g.name) {
+        <h3>{{ g.name }}</h3>
+        @for (t of g.items; track t.path) { <a [routerLink]="t.path" [class.on]="active(t.path)" (click)="drawer.set(false)"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="ic(t.icon)"/></svg>{{ t.label }}</a> }
+      }
+      <button class="out" type="button" (click)="drawer.set(false); logout()"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="ic('logout')"/></svg>Logout</button>
+    </aside>
+  }
+  @if (!principal()) {
   <nav class="tabbar" aria-label="Main">
     @for (t of tabs(); track t.path) {
       <a [routerLink]="t.path" class="tab" [class.on]="active(t.path)"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="ic(t.icon)"/></svg><span>{{ t.tab }}</span></a>
     }
     <button class="tab" [class.on]="moreActive()" (click)="sheet.set('more')"><svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="ic('grid')"/></svg><span>More</span></button>
   </nav>
+  }
 
   @if (sheet(); as s) {
     <div class="scrim" (click)="sheet.set(null)"></div>
@@ -79,6 +95,8 @@ export class ShellComponent {
   async logout() { await this.push.off(); this.auth.logout(); }
   private router = inject(Router);
   sheet = signal<'more' | 'me' | null>(null);
+  drawer = signal(false);
+  principal = computed(() => this.auth.effectiveRole() === 'ORG_ADMIN');
   offline = signal(typeof navigator !== 'undefined' && navigator.onLine === false);
   private url = toSignal(this.router.events.pipe(filter(e => e instanceof NavigationEnd), map(() => this.router.url)), { initialValue: this.router.url });
 

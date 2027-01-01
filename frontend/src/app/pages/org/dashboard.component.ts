@@ -11,6 +11,17 @@ import { AbsencePieComponent, PieSlice } from '../../core/absence-pie.component'
 @Component({
   selector: 'app-dashboard', standalone: true, imports: [RouterLink, InrPipe, ClassPipe, AbsencePieComponent],
   styles: [`
+    .wel{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+    .wel h1{margin:0;font-size:18px;color:#0b2a7a}.wel p{margin:2px 0 0;font-size:13px;color:var(--muted)}.wel .dt{font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:8px;padding:4px 9px;color:#0b2a7a}
+    .g2s{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}@media (min-width:700px){.g2s{grid-template-columns:repeat(4,minmax(0,1fr))}}
+    .st2{display:flex;flex-direction:column;gap:2px;border-radius:14px;padding:10px 12px;text-decoration:none;color:#334155;font-size:12px;font-weight:700}.st2 b{font:800 19px/1.2 var(--mono)}
+    .rg{display:grid;grid-template-columns:1fr;gap:14px}@media (min-width:700px){.rg{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    .rc h3{margin:0 0 8px;font-size:13px;color:#0b2a7a}.rr{display:flex;align-items:center;gap:12px}
+    .rn{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;flex:none}.rn em{width:50px;height:50px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font:800 14px var(--mono);font-style:normal}
+    .lgd{display:grid;gap:3px;font-size:12.5px;font-weight:700}
+    .bars2{display:flex;align-items:flex-end;gap:8px;height:150px;overflow-x:auto;padding-top:6px}.bc{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%;min-width:34px;flex:1}
+    .bc i{display:block;width:100%;background:#3b82f6;border-radius:5px 5px 0 0;min-height:2px}.bc .bv{font-size:11px;font-weight:800;color:#0b2a7a}.bc .bl{font-size:11px;color:var(--muted);font-weight:600;white-space:nowrap}
+    .qa2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.qa2 a{border-radius:12px;padding:12px 4px;text-align:center;text-decoration:none;color:#0b2a7a;font-size:12px;font-weight:800;line-height:1.25}.qa2 b{display:block;font-size:20px;margin-bottom:3px}
     .band{border-radius:12px;background:#0b2a7a;color:#fff;padding:9px 16px;font-size:13px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
     .band .sep{width:1px;height:26px;background:rgba(255,255,255,.35)}.band b{font-weight:800}.band .yl{color:#ffd23f;font-weight:800;margin-left:4px}
     .band .sp{flex:1}.band a.bell{position:relative;color:#fff;text-decoration:none;font-size:18px;line-height:1}.band .bc{position:absolute;top:-7px;right:-9px;background:#e11d48;color:#fff;border-radius:99px;font:700 10px var(--mono);min-width:16px;height:16px;display:grid;place-items:center;padding:0 4px}
@@ -79,20 +90,37 @@ import { AbsencePieComponent, PieSlice } from '../../core/absence-pie.component'
   <div class="stack">
     @if (error()) { <div class="err" role="alert">{{ error() }}</div> }
     @if (d(); as d) {
-    <div class="tg">
-      <a class="tb" routerLink="/students"><span class="v">Total Students: {{ d.students }}</span><span class="s"><i class="pr">Present {{ d.present }}</i><i class="ab">Absent {{ d.absent }}</i></span></a>
-      <a class="tb" routerLink="/teachers"><span class="v">Total Teachers: {{ d.teachers }}</span><span class="s"><i class="pr">Present {{ d.teachers - d.teachersOnLeave }}</i><i class="ab">Absent {{ d.teachersOnLeave }}</i></span></a>
-      <button class="tb" type="button" (click)="sylOpen.set(true)" aria-haspopup="dialog">
-        @if (sylAll(); as y) { <span class="v">Syllabus: {{ y.pct }}%</span><span class="s"><i class="lk">Class-wise →</i></span> }
-        @else { <span class="v">Syllabus: –</span><span class="s"><i>{{ sylLoaded() ? 'Not added yet' : 'Loading…' }}</i></span> }</button>
-      <a class="tb" routerLink="/fees"><span class="v">Pending: {{ hideFees() ? MASK : (d.feesOutstanding | inr) }}</span><span class="s"><i>of {{ hideFees() ? MASK : (d.feesBilled | inr) }} billed</i></span></a>
-      <a class="tb" routerLink="/attendance"><span class="v">Mark attendance</span><span class="s"><i>{{ d.classesNotSubmitted }} not submitted</i><i class="lk">Open →</i></span></a>
-      <a class="tb" routerLink="/leave"><span class="v">Substitution: {{ d.teachersOnLeave }}</span><span class="s"><i>teachers on leave</i><i class="lk">Open →</i></span></a>
-      <a class="tb" routerLink="/timetable"><span class="v">Time table</span><span class="s"><i>Classes and periods</i><i class="lk">Open →</i></span></a>
-      <a class="tb" routerLink="/examinations"><span class="v">{{ todayExam() }}</span><span class="s"><i>Today</i><i class="lk">Open →</i></span></a>
-      <a class="tb" routerLink="/holidays"><span class="v">Holidays</span><span class="s"><i>School calendar</i><i class="lk">Open →</i></span></a>
-      <a class="tb" routerLink="/transport"><span class="v">Transport</span><span class="s"><i>Buses and routes</i><i class="lk">Open →</i></span></a>
+    <section class="wel"><div><h1>Welcome, {{ auth.user()?.name || 'Principal' }}</h1><p>Here is what is happening at your school today.</p></div><span class="dt">{{ today }}</span></section>
+    <div class="g2s">
+      <a class="st2" style="background:#dbeafe" routerLink="/students"><b style="color:#1d4ed8">{{ d.students }}</b><span>Students</span></a>
+      <a class="st2" style="background:#ede9fe" routerLink="/teachers"><b style="color:#6d28d9">{{ d.teachers }}</b><span>Teachers</span></a>
+      <a class="st2" style="background:#dcfce7" routerLink="/attendance"><b style="color:#15803d">{{ d.present }} ({{ pct(d.present, d.students) }}%)</b><span>Present</span></a>
+      <a class="st2" style="background:#fee2e2" routerLink="/attendance"><b style="color:#b91c1c">{{ d.absent }} ({{ pct(d.absent, d.students) }}%)</b><span>Absent</span></a>
     </div>
+    <section class="panel rg">
+      <div class="rc"><h3>Students attendance</h3><div class="rr"><div class="rn" [style.background]="ringBg(pct(d.present, d.students), '#16a34a', '#ef4444')"><em>{{ pct(d.present, d.students) }}%</em></div><div class="lgd"><span><i class="dotk" style="background:#16a34a"></i>Present {{ d.present }}</span><span><i class="dotk" style="background:#ef4444"></i>Absent {{ d.absent }}</span><span><i class="dotk" style="background:#cbd5e1"></i>Total {{ d.students }}</span></div></div></div>
+      <div class="rc"><h3>Teachers attendance</h3><div class="rr"><div class="rn" [style.background]="ringBg(pct(d.teachers - d.teachersOnLeave, d.teachers), '#16a34a', '#ef4444')"><em>{{ pct(d.teachers - d.teachersOnLeave, d.teachers) }}%</em></div><div class="lgd"><span><i class="dotk" style="background:#16a34a"></i>Present {{ d.teachers - d.teachersOnLeave }}</span><span><i class="dotk" style="background:#ef4444"></i>Absent {{ d.teachersOnLeave }}</span><span><i class="dotk" style="background:#cbd5e1"></i>Total {{ d.teachers }}</span></div></div></div>
+      <div class="rc"><h3>Fee collection</h3><div class="rr"><div class="rn" [style.background]="ringBg(collectedPct(), '#2563eb', '#f59e0b')"><em>{{ hideFees() ? '••%' : collectedPct() + '%' }}</em></div><div class="lgd"><span><i class="dotk" style="background:#2563eb"></i>Collected {{ hideFees() ? MASK : (d.feesCollected | inr) }}</span><span><i class="dotk" style="background:#f59e0b"></i>Pending {{ hideFees() ? MASK : (d.feesOutstanding | inr) }}</span></div></div></div>
+    </section>
+    @if (st(); as sx) { <section class="panel"><div class="ph"><h2>Students by class</h2></div>
+      <div class="bars2">@for (c of sx.attendance.classes; track c.code) { <div class="bc"><span class="bv">{{ c.strength }}</span><i [style.height.%]="barH(c.strength, sx)"></i><span class="bl">{{ c.code | cls }}</span></div> }</div></section> }
+    <section class="panel"><div class="ph"><h2>Quick actions</h2></div>
+      <div class="qa2">
+        <a routerLink="/attendance" style="background:#dbeafe"><b>✔</b>Mark attendance</a><a routerLink="/fees" style="background:#fef3c7"><b>₹</b>Collect fees</a><a routerLink="/marks" style="background:#ede9fe"><b>✎</b>Enter marks</a>
+        <a routerLink="/homework" style="background:#dcfce7"><b>✚</b>Add homework</a><a routerLink="/notifications" style="background:#fce7f3"><b>✉</b>Send notice</a><a routerLink="/reports" style="background:#e0f2fe"><b>▥</b>View reports</a>
+      </div></section>
+    <section class="panel" style="background:#fef9e7"><div class="ph"><h2>⚠ Needs your attention</h2></div>
+      <div class="todo">
+        @if (d.classesNotSubmitted) { <a class="warn" routerLink="/attendance"><span>{{ d.classesNotSubmitted }} class(es) have not submitted attendance</span><b>Open →</b></a> }
+        @if (d.pendingLeaves) { <a class="warn" routerLink="/leave"><span>{{ d.pendingLeaves }} leave request(s) waiting for you</span><b>Review →</b></a> }
+        @if (d.teachersOnLeave) { <a class="bad" routerLink="/leave"><span>{{ d.teachersOnLeave }} teacher(s) on leave · {{ d.substitutionsAssigned }} period(s) covered</span><b>Substitutes →</b></a> }
+        @if (d.feesOutstanding) { <a routerLink="/fees"><span>Fees outstanding</span><b>{{ hideFees() ? MASK : (d.feesOutstanding | inr) }}</b></a> }
+        @if (d.lowStockItems) { <a routerLink="/store"><span>Low-stock store items</span><b>{{ d.lowStockItems }}</b></a> }
+        @if (!d.classesNotSubmitted && !d.pendingLeaves && !d.teachersOnLeave && !d.lowStockItems) { <div class="row ok"><span>Everything is on track today.</span><b>✓</b></div> }
+      </div></section>
+    <section class="panel"><div class="ph"><h2>Upcoming events</h2><a class="btn sm" routerLink="/events">View all</a></div>
+      @if (d.upcomingEvents.length) { <div class="feed">@for (e of d.upcomingEvents; track e.title) { <div class="it"><span>{{ e.title }}</span><span class="mono muted">{{ e.date }}</span></div> }</div> }
+      @else { <div class="muted">No events coming up.</div> }</section>
     @if (st(); as s) {
     <div class="grid2">
       <section class="panel"><div class="ph"><h2>Students absent today</h2><span class="muted" style="font-size:13px">{{ absentToday() }} of {{ studentTotal() }} · tap a colour for names</span></div>
@@ -105,20 +133,6 @@ import { AbsencePieComponent, PieSlice } from '../../core/absence-pie.component'
     </div>
     }
     <div class="grid2 cols">
-      <div class="stack">
-      <section class="panel"><div class="ph"><h2>Needs your attention</h2></div>
-        <div class="todo">
-          @if (d.classesNotSubmitted) { <a class="warn" routerLink="/attendance"><span>{{ d.classesNotSubmitted }} class(es) have not submitted attendance</span><b>Open →</b></a> }
-          @if (d.pendingLeaves) { <a class="warn" routerLink="/leave"><span>{{ d.pendingLeaves }} leave request(s) waiting for you</span><b>Review →</b></a> }
-          @if (d.teachersOnLeave) { <a class="bad" routerLink="/leave"><span>{{ d.teachersOnLeave }} teacher(s) on leave · {{ d.substitutionsAssigned }} period(s) covered</span><b>Substitutes →</b></a> }
-          @if (d.feesOutstanding) { <a routerLink="/fees"><span>Fees outstanding</span><b>{{ d.feesOutstanding | inr }}</b></a> }
-          @if (d.lowStockItems) { <a routerLink="/store"><span>Low-stock store items</span><b>{{ d.lowStockItems }}</b></a> }
-          @if (!d.classesNotSubmitted && !d.pendingLeaves && !d.teachersOnLeave && !d.lowStockItems) { <div class="row ok"><span>Everything is on track today.</span><b>✓</b></div> }
-        </div></section>
-      <section class="panel"><div class="ph"><h2>Coming up</h2><a class="btn sm" routerLink="/events">Events</a></div>
-        @if (d.upcomingEvents.length) { <div class="feed">@for (e of d.upcomingEvents; track e.title) { <div class="it"><span>{{ e.title }}</span><span class="mono muted">{{ e.date }}</span></div> }</div> }
-        @else { <div class="muted">No events coming up.</div> }</section>
-      </div>
       <div class="stack">
       <section class="panel"><div class="ph"><h2>Fee collection</h2><span class="bar" style="margin:0"><button class="btn sm" type="button" (click)="toggleFees()" [attr.aria-pressed]="hideFees()">{{ hideFees() ? 'Show fees' : 'Hide fees' }}</button><a class="btn sm" routerLink="/fees">Fee register</a></span></div>
         <div class="ring">
@@ -172,6 +186,9 @@ export class DashboardComponent implements OnInit {
   pctC = (c: any) => c.strength ? Math.round(c.present * 100 / c.strength) : 0;
   alerts = computed(() => { const x = this.d(); return x ? (x.pendingLeaves || 0) + (x.classesNotSubmitted || 0) : 0; });
   MASK = '₹ ••••';
+  pct = (a: number, b: number) => b ? Math.round(a * 100 / b) : 0;
+  ringBg = (p: number, good: string, bad: string) => 'conic-gradient(' + good + ' 0 ' + p + '%, ' + bad + ' ' + p + '% 100%)';
+  barH = (n: number, sx: any) => { const m = Math.max(1, ...sx.attendance.classes.map((c: any) => c.strength || 0)); return Math.max(3, Math.round((n || 0) * 80 / m)); };
   /** The principal can hide the fee amounts on the dashboard (for example when someone is looking over the shoulder); the latest receipts stay listed with their amounts hidden. */
   hideFees = signal((() => { try { return localStorage.getItem('c1c-hide-fees') === '1'; } catch { return false; } })());
   toggleFees() { const v = !this.hideFees(); this.hideFees.set(v); try { localStorage.setItem('c1c-hide-fees', v ? '1' : '0'); } catch { /* storage blocked: the choice lasts for this visit */ } }
