@@ -50,7 +50,7 @@ export const routes: Routes = [
       { path: 'child-fees', canActivate: [P], loadComponent: () => import('./pages/parent/child-fees.component').then(m => m.ChildFeesComponent) },
       // Shared between roles
       { path: 'attendance', canActivate: [OT], loadComponent: () => import('./pages/shared/attendance.component').then(m => m.AttendanceComponent) },
-      { path: 'marks', canActivate: [OT], loadComponent: () => import('./pages/shared/marks.component').then(m => m.MarksComponent) },
+      { path: 'marks', canActivate: [OT], loadComponent: () => import('./pages/shared/marks-hub.component').then(m => m.MarksHubComponent) },
       { path: 'homework', canActivate: [OTP], loadComponent: () => import('./pages/shared/homework.component').then(m => m.HomeworkComponent) },
       { path: 'timetable', canActivate: [OTP], loadComponent: () => import('./pages/shared/timetable.component').then(m => m.TimetableComponent) },
       { path: 'reports', canActivate: [O], loadComponent: () => import('./pages/org/reports.component').then(m => m.ReportsComponent) },

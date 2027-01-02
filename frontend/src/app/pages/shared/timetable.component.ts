@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { Api, errText } from '../../core/api.service';
 import { Auth } from '../../core/auth.service';
-import { ClassPipe, DAYS, MAX_PERIODS, PERIODS, periodTime, todayIdx } from '../../core/format';
+import { ClassPipe, DAYS, MAX_PERIODS, PERIODS, periodRange, periodTime, todayIdx, BREAK_RANGE, LUNCH_RANGE } from '../../core/format';
 
 @Component({
   selector: 'app-timetable', standalone: true, imports: [FormsModule, ClassPipe],
@@ -12,8 +12,8 @@ import { ClassPipe, DAYS, MAX_PERIODS, PERIODS, periodTime, todayIdx } from '../
     .tabs2 button.on{background:#0b3fb8;color:#fff;border-color:#0b3fb8}
     .dchips{display:flex;gap:6px;margin:0 0 10px;overflow-x:auto}.dchips button{flex:1;min-width:46px;font:inherit;font-weight:700;font-size:13px;padding:7px 0;border-radius:10px;border:1px solid var(--line);background:var(--surface);cursor:pointer;color:inherit}
     .dchips button.on{background:#0b3fb8;color:#fff;border-color:#0b3fb8}.dchips button.td{box-shadow:inset 0 -3px 0 #f59e0b}
-    .pc{display:grid;grid-template-columns:70px 1fr auto;gap:8px;align-items:stretch;margin-bottom:8px}.pc.ro{grid-template-columns:70px 1fr}
-    .pc .pt{background:var(--sunk);border-radius:10px;padding:7px 8px;font-size:12px}.pc .pt b{display:block;font-size:13px}
+    .pc{display:grid;grid-template-columns:96px 1fr auto;gap:8px;align-items:stretch;margin-bottom:8px}.pc.ro{grid-template-columns:96px 1fr}
+    .pc .pt{background:var(--sunk);border-radius:10px;padding:7px 8px;font-size:12px}.pc .pt b{display:block;font-size:13px}.pc .pt span,.t.mono{white-space:pre-line;font-size:11.5px}
     .pc .ps{border-radius:10px;padding:8px 11px;min-width:0}.pc .ps b{display:block;font-size:14px}.pc .ps span{font-size:12.5px;color:#475569}
     .pc .ps.free{background:var(--sunk)!important;color:var(--muted)}.pc .ps.sub{outline:2px solid #f59e0b}
     .pc .pe{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:0 12px;font-size:18px;cursor:pointer;color:#0b3fb8}
@@ -40,15 +40,15 @@ import { ClassPipe, DAYS, MAX_PERIODS, PERIODS, periodTime, todayIdx } from '../
       @for (p of rows(); track p) {
         @let c = cell(dayIdx(), p);
         <div class="pc" [class.ro]="!(tab() === 'class' && canEdit())">
-          <div class="pt"><b>P{{ p + 1 }}</b><span class="mono">{{ time(p) }}</span></div>
+          <div class="pt"><b>P{{ p + 1 }}</b><span class="mono">{{ range(p) }}</span></div>
           <div class="ps" [class.free]="!c" [class.sub]="c?.substitute" [style.background]="c ? tone(c.subject) : ''">
             @if (c) { @if (byClass()) { <b>{{ c.subject }}{{ c.substitute ? ' · sub' : '' }}</b><span>{{ c.teacherName }}</span> } @else { <b>Class {{ c.classCode | cls }}</b><span>{{ c.subject }}{{ c.substitute ? ' · substitute' : '' }}</span> } }
             @else { <b>Free</b>@if (tab() === 'class' && canEdit()) { <span>Tap the pencil to assign</span> } }
           </div>
           @if (tab() === 'class' && canEdit()) { <button class="pe" type="button" (click)="openSheet(dayIdx(), p)" [attr.aria-label]="'Edit period ' + (p + 1)">✎</button> }
         </div>
-        @if (p === 2) { <div class="brk">Break 11:15 – 11:30</div> }
-        @if (p === 4) { <div class="brk">Lunch 1:00 – 1:45</div> }
+        @if (p === 2) { <div class="brk">Break {{ brk }}</div> }
+        @if (p === 4) { <div class="brk">Lunch {{ lunch }}</div> }
       }
       @if (tab() === 'class' && canEdit()) { <div class="bar" style="margin:12px 0 0">
         <button class="btn" type="button" (click)="addPeriod()" [disabled]="rows().length >= max">+ Add period</button>
@@ -58,7 +58,7 @@ import { ClassPipe, DAYS, MAX_PERIODS, PERIODS, periodTime, todayIdx } from '../
     @if (week()) {
     <div class="tw"><table class="tt"><thead><tr><th>Period</th>@for (d of days; track d; let i = $index) { <th>{{ d }}{{ i === today ? ' · today' : '' }}</th> }</tr></thead><tbody>
       @for (p of rows(); track p) {
-        <tr><th>P{{ p + 1 }}<div class="t mono">{{ time(p) }}</div></th>
+        <tr><th>P{{ p + 1 }}<div class="t mono">{{ range(p) }}</div></th>
           @for (d of days; track d; let di = $index) {
             @let c = cell(di, p);
             <td [class.today]="di === today" [class.subbed]="c?.substitute">
@@ -69,8 +69,8 @@ import { ClassPipe, DAYS, MAX_PERIODS, PERIODS, periodTime, todayIdx } from '../
               @else if (!byClass()) { <span class="muted">Free</span> }
             </td> }
         </tr>
-        @if (p === 2) { <tr><td colspan="7" class="muted" style="text-align:center;font-size:12px">Break 11:15 – 11:30</td></tr> }
-        @if (p === 4) { <tr><td colspan="7" class="muted" style="text-align:center;font-size:12px">Lunch 1:00 – 1:45</td></tr> }
+        @if (p === 2) { <tr><td colspan="7" class="muted" style="text-align:center;font-size:12px">Break {{ brk }}</td></tr> }
+        @if (p === 4) { <tr><td colspan="7" class="muted" style="text-align:center;font-size:12px">Lunch {{ lunch }}</td></tr> }
       }</tbody></table></div>
     @if (edit() && canEdit()) { <div class="bar" style="margin:12px 0 0">
       <button class="btn" (click)="addPeriod()" [disabled]="rows().length >= max">+ Add period</button>
@@ -95,7 +95,7 @@ export class TimetableComponent implements OnInit {
   tone = (subject: string) => { let h = 0; for (const ch of subject || '') h = (h * 31 + ch.charCodeAt(0)) >>> 0; return this.PAL[h % this.PAL.length]; };
   openSheet(day: number, period: number) { this.sheetTeacher = this.cell(day, period)?.teacherId ?? null; this.sheet.set({ day, period }); }
   saveSheet() { const s = this.sheet(); if (!s) return; this.sheet.set(null); this.setSlot(s.day, s.period, this.sheetTeacher); }
-  role = this.auth.effectiveRole(); days = DAYS; max = MAX_PERIODS; time = periodTime; extra = signal(0); today = todayIdx();
+  role = this.auth.effectiveRole(); days = DAYS; max = MAX_PERIODS; time = periodTime; range = periodRange; brk = BREAK_RANGE; lunch = LUNCH_RANGE; extra = signal(0); today = todayIdx();
   mode: 'class' | 'teacher' = 'class'; classCode = ''; teacherId: number | null = null;
   /** Primary teachers (Nursery to class 5) are offered only for primary classes, Secondary teachers (6 to 10) only for the rest; teachers without a type are offered everywhere. */
   teachersFor = () => { const g = this.classes().find(x => x.code === this.classCode)?.grade; return this.teachers().filter(t => !t.category || g == null || (t.category === 'PRIMARY') === (g <= 5)); };

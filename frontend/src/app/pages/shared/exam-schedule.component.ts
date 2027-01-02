@@ -5,11 +5,12 @@ import { Auth } from '../../core/auth.service';
 import { Toast } from '../../core/toast.service';
 import { ClassPipe, SUBJECTS } from '../../core/format';
 import { isoToday } from '../../core/dates';
+import { NotifyButtonComponent } from './notify-button.component';
 
 const clock = (hhmm: string, add = 0) => { const [h, m] = hhmm.split(':').map(Number); const t = (h * 60 + m + add) % 1440; const hh = Math.floor(t / 60), mm = t % 60; return `${hh % 12 || 12}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'AM' : 'PM'}`; };
 
 @Component({
-  selector: 'app-exam-schedule', standalone: true, imports: [FormsModule, ClassPipe],
+  selector: 'app-exam-schedule', standalone: true, imports: [FormsModule, ClassPipe, NotifyButtonComponent],
   styles: [`.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin:0 0 12px}.tabs button{border:0;background:none;padding:10px 16px;font:600 14px var(--body);color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}.tabs button.on{color:var(--brand);border-bottom-color:var(--brand)}.xcls{border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px 16px}.xcls legend{font-weight:600;padding:0 6px}.xform{grid-template-columns:1fr}.xform .xcls .xchk{display:inline-flex;flex-direction:row;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--ink);text-transform:none;letter-spacing:0;white-space:nowrap}.xchk input{width:auto}.nx{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.nx .big{font:700 22px var(--mono)}.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px}`],
   template: `
   <div class="head"><div><h1>Examinations</h1><p class="sub">{{ canEdit ? 'Set which class writes which subject, and when. Parents and teachers see it here.' : 'Dates and times of the examinations.' }}</p></div></div>
@@ -37,7 +38,7 @@ const clock = (hhmm: string, add = 0) => { const [h, m] = hhmm.split(':').map(Nu
           @for (e of allExams(); track e.code; let i = $index) {
             <tr><td>{{ i + 1 }}</td><td><b>{{ e.name }}</b></td><td>{{ e.type }}</td><td>{{ e.academicYear }}</td><td>{{ e.allClasses ? 'All classes' : classText(e.classes) }}</td><td>{{ e.startDate ? dateText(e.startDate) : '–' }}</td><td>{{ e.endDate ? dateText(e.endDate) : '–' }}</td>
               <td><span class="pill" [class.good]="e.active">{{ e.active ? 'Active' : 'Inactive' }}</span></td>
-              <td>@if (e.custom) { <button class="btn sm" type="button" (click)="editExam(e)" [attr.aria-label]="'Edit ' + e.name">Edit</button>
+              <td>@if (e.custom) { <app-notify-button path="/exam" [body]="{ exam: e.code }" label="Notify parents and staff" [small]="true" /> <button class="btn sm" type="button" (click)="editExam(e)" [attr.aria-label]="'Edit ' + e.name">Edit</button>
                 @if (xConfirm() === e.code) { <button class="btn sm danger" type="button" (click)="deleteExam(e)">Confirm</button> } @else { <button class="btn sm" type="button" (click)="xConfirm.set(e.code)" [attr.aria-label]="'Delete ' + e.name">Delete</button> } } @else { <span class="muted" style="font-size:12px">Built in</span> }</td></tr> }
         </tbody></table></div></section>
     }

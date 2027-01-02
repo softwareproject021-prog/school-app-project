@@ -1,13 +1,14 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Api, errText } from '../../core/api.service';
 import { Auth } from '../../core/auth.service';
 import { Toast } from '../../core/toast.service';
+import { NotifyButtonComponent } from './notify-button.component';
 import { ClassPipe } from '../../core/format';
 
 /** A student's progress report for one examination, with the Share panel (notification and email) for the school and the remarks boxes. */
 @Component({
-  selector: 'app-progress-report', standalone: true, imports: [FormsModule, ClassPipe],
+  selector: 'app-progress-report', standalone: true, imports: [FormsModule, ClassPipe, NotifyButtonComponent],
   styles: [`
   .pr{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}@media(max-width:980px){.pr{grid-template-columns:1fr}}
   .rcard{background:#fff;color:#1b2430;border:1px solid var(--line);border-radius:12px;padding:22px 24px}
@@ -26,8 +27,8 @@ import { ClassPipe } from '../../core/format';
   .sh .btns{display:grid;gap:8px;margin-top:10px}
   `],
   template: `
-  <div class="head"><div><h1>Progress Report</h1><p class="sub">{{ staff ? 'Pick an examination, class and student to see the report card and share it with the parent.' : 'Your child\\'s report card for the published examinations.' }}</p></div>
-    @if (r()) { <button class="btn" type="button" (click)="print()">🖨 Print / Download PDF</button> }</div>
+  @if (!embedded()) { <div class="head"><div><h1>Progress Report</h1><p class="sub">{{ staff ? 'Pick an examination, class and student to see the report card and share it with the parent.' : 'Your child\\'s report card for the published examinations.' }}</p></div>
+    @if (r()) { <button class="btn" type="button" (click)="print()">🖨 Print / Download PDF</button> }</div> }
   @if (error()) { <div class="err" role="alert">{{ error() }}</div> }
   <div class="pr">
     <div>
@@ -36,6 +37,7 @@ import { ClassPipe } from '../../core/format';
         <select [(ngModel)]="exam" (change)="load()" aria-label="Examination">@for (e of exams(); track e.code) { <option [value]="e.code">{{ e.name }}</option> }</select>
         @if (staff) {
           <select [ngModel]="classCode()" (ngModelChange)="classCode.set($event); q.set(''); pickClass()" aria-label="Class">@for (c of classes(); track c) { <option [value]="c">Class {{ c | cls }}</option> }</select>
+          <app-notify-button path="/progress" [body]="{ exam: exam, classCode: classCode() }" label="Send to all parents in class" />
           <input type="search" [ngModel]="q()" (ngModelChange)="q.set($event); keepPick()" placeholder="Search student by name or roll no" aria-label="Search student" style="min-width:220px">
           <select [(ngModel)]="studentId" (change)="load()" aria-label="Student">@for (s of classStudents(); track s.id) { <option [ngValue]="s.id">{{ s.roll }}. {{ s.name }}</option> } @empty { <option [ngValue]="null">No student found</option> }</select> }
       </div> }
@@ -73,6 +75,7 @@ export class ProgressReportComponent implements OnInit {
   private api = inject(Api); private auth = inject(Auth); private toast = inject(Toast);
   role = this.auth.effectiveRole(); staff = this.role !== 'PARENT'; isParent = !this.staff;
   exams = signal<any[]>([]); classes = signal<string[]>([]); students = signal<any[]>([]); r = signal<any>(null); error = signal(''); loaded = signal(false); busy = signal(false);
+  embedded = input(false);
   exam = ''; classCode = signal(''); q = signal(''); studentId: number | null = null; remark = ''; message = '';
   classStudents = computed(() => { const t = this.q().trim().toLowerCase(); return this.students().filter(s => s.classCode === this.classCode() && (!t || String(s.name).toLowerCase().includes(t) || String(s.roll) === t)); });
   ngOnInit() {

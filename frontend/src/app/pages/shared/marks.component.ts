@@ -1,9 +1,10 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ClassPhotos } from '../../core/class-photos';
 import { Api, errText } from '../../core/api.service';
 import { Auth } from '../../core/auth.service';
 import { Toast } from '../../core/toast.service';
+import { NotifyButtonComponent } from './notify-button.component';
 import { ClassPipe } from '../../core/format';
 
 /**
@@ -11,14 +12,14 @@ import { ClassPipe } from '../../core/format';
  * sees its results; a subject teacher enters only their own subject. Results are worked out from the saved marks.
  */
 @Component({
-  selector: 'app-marks', standalone: true, imports: [FormsModule, ClassPipe],
+  selector: 'app-marks', standalone: true, imports: [FormsModule, ClassPipe, NotifyButtonComponent],
   template: `
-  <div class="head"><div><h1>Marks and results</h1><p class="sub">{{ examName() }} · academic year {{ year() }}@if (d()) { · out of {{ d().max }}, pass mark {{ d().pass }} }</p></div></div>
-  <div class="ftabs" role="tablist" style="margin-bottom:12px">
+  @if (!start()) { <div class="head"><div><h1>Marks and results</h1><p class="sub">{{ examName() }} · academic year {{ year() }}@if (d()) { · out of {{ d().max }}, pass mark {{ d().pass }} }</p></div></div> }
+  @if (!start()) { <div class="ftabs" role="tablist" style="margin-bottom:12px">
     <button role="tab" [class.on]="view() === 'enter'" (click)="setView('enter')">Enter marks</button>
     @if (canResults()) { <button role="tab" [class.on]="view() === 'results'" (click)="setView('results')">Results</button> }
     @if (isAdmin) { <button role="tab" [class.on]="view() === 'setup'" (click)="setView('setup')">Marks setup</button> }
-  </div>
+  </div> }
   @if (error()) { <div class="err">{{ error() }}</div> }
 
   @if (view() !== 'setup') {
@@ -48,6 +49,7 @@ import { ClassPipe } from '../../core/format';
             <span class="mono">{{ rs.summary.students }} students · <b>{{ rs.summary.passed }}</b> passed · <b style="color:var(--bad)">{{ rs.summary.failed }}</b> failed@if (rs.summary.incomplete) { · {{ rs.summary.incomplete }} incomplete } · average {{ rs.summary.averagePercentage }}%@if (rs.summary.topper) { · top: {{ rs.summary.topper }} }</span>
             <span class="bar" style="margin:0"><span class="pill" [class.good]="rs.published">{{ rs.published ? 'Published to parents' : 'Not published' }}</span>
               <button class="btn sm pri" [disabled]="pubBusy()" (click)="publish(!rs.published)">{{ rs.published ? 'Withdraw' : 'Publish to parents' }}</button></span></div>
+          <div class="bar" style="margin:0 0 10px"><app-notify-button path="/marks" [body]="{ exam: exam, classCode: classCode }" label="Send marks to parents" /><app-notify-button path="/marks" [body]="{ exam: exam, classCode: classCode, failedOnly: true }" label="Send to failed only" /></div>
           <div class="tw"><table><thead><tr><th class="n">Roll</th><th>Name</th>@for (s of rs.subjects; track s) { <th class="n">{{ s }}</th> }<th class="n">Total</th><th class="n">%</th><th>Grade</th><th>Result</th></tr></thead><tbody>
             @for (r of rs.rows; track r.studentId) {
               <tr><td class="n">{{ r.roll }}</td><td>@if (ph.map()[r.studentId]; as t) { <img class="mph" [src]="t" [alt]="'Photo of ' + r.name"> } {{ r.name }}</td>
@@ -86,6 +88,7 @@ export class MarksComponent implements OnInit {
   exams = signal<any[]>([]); year = signal(''); grades = signal<any[]>([]);
   classes = signal<string[]>([]); subjects = signal<string[]>([]); classTeacher = signal(false);
   exam = 'UT1'; classCode = ''; subject = '';
+  start = input<'' | 'enter' | 'results' | 'setup'>('');
   view = signal<'enter' | 'results' | 'setup'>('enter');
   d = signal<any>(null); rs = signal<any>(null); error = signal(''); pubBusy = signal(false);
 
@@ -93,6 +96,7 @@ export class MarksComponent implements OnInit {
   canResults() { return this.isAdmin || this.classTeacher(); }
 
   ngOnInit() {
+    if (this.start()) this.view.set(this.start() as 'enter' | 'results' | 'setup');
     this.api.get('/exams').subscribe({ next: r => { this.exams.set(r.exams); this.year.set(r.year); this.grades.set(r.grades.map((g: any) => ({ ...g }))); }, error: e => this.error.set(errText(e)) });
     const done = (list: string[]) => { this.classes.set(list); this.pickClass(list[0] ?? ''); };
     if (this.isAdmin) this.api.get<any[]>('/school/classes').subscribe(c => done(c.map(x => x.code)));
