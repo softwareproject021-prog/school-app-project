@@ -34,3 +34,18 @@ export function sortByClass<T>(rows: T[], get: (r: T) => string = (r: any) => r.
   return rows.map((r, i) => ({ r, i, k: classKey(get(r)) }))
     .sort((a, b) => a.k[0] - b.k[0] || a.k[1].localeCompare(b.k[1]) || a.i - b.i).map(x => x.r);
 }
+
+const hm12 = (t: number) => { const h = Math.floor(t / 60) % 24, m = t % 60; return String(h % 12 || 12).padStart(2, '0') + ':' + String(m).padStart(2, '0'); };
+const ap = (t: number) => (Math.floor(t / 60) % 24) >= 12 ? 'PM' : 'AM';
+/** "09:00 – 09:45 AM" (the AM/PM shows on both ends only when they differ). */
+export function rangeText(startMin: number, endMin: number): string {
+  return hm12(startMin) + (ap(startMin) === ap(endMin) ? '' : ' ' + ap(startMin)) + ' – ' + hm12(endMin) + ' ' + ap(endMin);
+}
+/** Start and end of period index i on two lines ("09:00 AM" / "– 09:45 AM"), 45 minutes each. */
+export function periodRange(i: number): string {
+  const [h, m] = periodTime(i).split(':').map(Number);
+  const s = (h < 8 ? h + 12 : h) * 60 + m;
+  return hm12(s) + ' ' + ap(s) + '\n– ' + hm12(s + 45) + ' ' + ap(s + 45);
+}
+export const BREAK_RANGE = rangeText(11 * 60 + 15, 11 * 60 + 30);
+export const LUNCH_RANGE = rangeText(13 * 60, 13 * 60 + 45);
